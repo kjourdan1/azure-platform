@@ -63,7 +63,7 @@ locals {
     }
     n8n = {
       tagged = var.n8n_image_tag != ""
-      image  = var.n8n_image_tag != "" ? "docker.n8n.io/n8nio/n8n:${var.n8n_image_tag}" : var.placeholder_image
+      image  = var.n8n_image_tag != "" ? "${local.acr}/n8n:${var.n8n_image_tag}" : var.placeholder_image
       port   = var.n8n_image_tag != "" ? 5678 : 80
     }
   }
