@@ -80,6 +80,11 @@ locals {
       # Utilisateur PostgreSQL = nom de l'identité de l'API, administrateur Entra du serveur.
       DATABASE_URL    = "postgresql+psycopg://id-${local.project}-sylo-api-${local.suffix}@${azurerm_postgresql_flexible_server.sylo.fqdn}:5432/sylo?sslmode=require"
       AZURE_CLIENT_ID = local.lz.workload_identities.api.client_id
+      # Mémos vocaux : transcription puis extraction sur Foundry, jeton de l'identité managée.
+      VOICE_PROVIDER           = "foundry"
+      FOUNDRY_ENDPOINT         = trimsuffix(azurerm_cognitive_account.foundry.endpoint, "/")
+      FOUNDRY_MODEL_SMALL      = azurerm_cognitive_deployment.small.name
+      FOUNDRY_MODEL_TRANSCRIBE = azurerm_cognitive_deployment.transcribe.name
     }
     web = {
       COCKPIT_STOCKAGE  = "sylo"
