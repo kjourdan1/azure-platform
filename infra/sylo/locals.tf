@@ -83,7 +83,7 @@ locals {
     }
     web = {
       COCKPIT_STOCKAGE  = "sylo"
-      SYLO_API_URL      = "https://ca-sylo-api.${azurerm_container_app_environment.sylo.default_domain}"
+      SYLO_API_URL      = "https://ca-sylo-api.internal.${azurerm_container_app_environment.sylo.default_domain}"
       SYLO_API_RESOURCE = var.entra_api_audience
       AZURE_CLIENT_ID   = local.lz.workload_identities.web.client_id
     }
