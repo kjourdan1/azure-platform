@@ -214,9 +214,9 @@ resource "azurerm_container_app" "app" {
     identity = local.lz.workload_identities[each.key].id
   }
 
-  # Secrets Key Vault (n8n uniquement) : référence versionless, résolue par l'identité de l'application.
+  # Secrets Key Vault : référence versionless, résolue par l'identité de l'application.
   dynamic "secret" {
-    for_each = each.key == "n8n" && local.images.n8n.tagged ? local.n8n_secrets : {}
+    for_each = { for k, v in local.app_secrets[each.key] : k => v if local.images[each.key].tagged }
     content {
       name                = lower(replace(secret.key, "_", "-"))
       key_vault_secret_id = "${local.lz.key_vault.vault_uri}secrets/${secret.value}"
@@ -257,7 +257,7 @@ resource "azurerm_container_app" "app" {
       }
 
       dynamic "env" {
-        for_each = each.key == "n8n" && local.images.n8n.tagged ? local.n8n_secrets : {}
+        for_each = { for k, v in local.app_secrets[each.key] : k => v if local.images[each.key].tagged }
         content {
           name        = env.key
           secret_name = lower(replace(env.key, "_", "-"))
