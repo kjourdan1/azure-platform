@@ -35,6 +35,11 @@ jobs:
       id-token: write
     timeout-minutes: 45
     steps:
+      # En premier : le checkout vide l'espace de travail (le script d'import vit dans le dépôt).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID_APPLY }}
