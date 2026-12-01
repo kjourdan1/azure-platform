@@ -1,0 +1,72 @@
+name: sylo-import-crm
+
+# Copie unique de l'ancien CRM Cockpit (document JSON `crm`) vers les tables PostgreSQL de Sylo.
+# Ordre : sauvegarde à la demande de la base, vérifiée ; simulation ; copie ; comparaison des
+# nombres de fiches avant et après. Le dépôt est public : le job n'affiche que des nombres
+# (`--counts-only`), jamais un nom. L'import est réexécutable sans doublon, et le document
+# d'origine reste en base sous le nom `crm_legacy`.
+on:
+  workflow_dispatch:
+    inputs:
+      simulation_seulement:
+        description: Faire la sauvegarde et la simulation, sans copier.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sylo-import-crm
+  cancel-in-progress: false
+
+env:
+  RG: rg-azpl-sylo-prd-frc-001
+  PSQL: psql-azpl-sylo-prd-frc-001
+  LAW: log-azpl-sylo-prd-frc-001
+  JOB: caj-sylo-migrate
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    environment: prd # approbation obligatoire ; donne le sub OIDC attendu par l'identité apply
+    permissions:
+      contents: read
+      id-token: write
+    timeout-minutes: 45
+    steps:
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID_APPLY }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: sauvegarde de la base, vérifiée
+        run: |
+          name="avant-import-crm-${GITHUB_RUN_ID}"
+          az postgres flexible-server backup create -g "$RG" -n "$PSQL" --backup-name "$name" --output none
+          done=$(az postgres flexible-server backup show -g "$RG" -n "$PSQL" --backup-name "$name" --query completedTime -o tsv)
+          if [ -z "$done" ]; then
+            echo "::error::sauvegarde $name non terminée : rien n'est copié"
+            exit 1
+          fi
+          earliest=$(az postgres flexible-server show -g "$RG" -n "$PSQL" --query backup.earliestRestoreDate -o tsv)
+          {
+            echo "### Sauvegarde"
+            echo "- \`$name\` terminée le $done"
+            echo "- restauration possible à n'importe quel instant depuis $earliest"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: préparation
+        run: |
+          echo "JOB_ID=$(az containerapp job show -g "$RG" -n "$JOB" --query id -o tsv)" >> "$GITHUB_ENV"
+          echo "LAW_ID=$(az monitor log-analytics workspace show -g "$RG" -n "$LAW" --query customerId -o tsv)" >> "$GITHUB_ENV"
+          # Le conteneur du job de migration, tel quel (image, variables, identité), avec une autre commande.
+          az containerapp job show -g "$RG" -n "$JOB" --query "properties.template" -o json > template.json
+
+      - name: simulation
+        run: ./.github/scripts/sylo-import-run.sh --dry-run
+
+      - name: copie
+        if: ${{ !inputs.simulation_seulement }}
+        run: ./.github/scripts/sylo-import-run.sh
