@@ -14,7 +14,7 @@ fi
 
 # Le conteneur du job tel quel, avec la commande d'import ; aucune donnée n'est passée en argument.
 jq --argjson extra "$extra" '{
-  containers: [ .containers[0] | .command = ["python", "-m", "app.cockpit.import_document", "--counts-only"] + $extra | del(.args, .probes) ],
+  containers: [ .containers[0] | .command = ["python", "-m", "app.cockpit.import_document", "--counts-only"] + $extra | del(.args, .probes, .volumeMounts) ],
   initContainers: (.initContainers // [])
 }' template.json > start.json
 
