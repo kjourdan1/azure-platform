@@ -58,21 +58,23 @@ jobs:
           echo "::error::groupe $RG introuvable dans les subscriptions de l'identité"
           exit 1
 
+      # Un serveur burstable (B1ms) n'accepte pas de sauvegarde à la demande. La sauvegarde est
+      # donc celle qu'Azure fait en continu (restauration à n'importe quel instant, 7 jours) :
+      # on vérifie qu'elle couvre bien le moment présent et on note l'instant à restaurer.
       - name: sauvegarde de la base, vérifiée
         run: |
-          name="avant-import-crm-${GITHUB_RUN_ID}"
-          # Syntaxe vérifiée sur azure-cli récent : -s pour le serveur, -n pour le nom de la sauvegarde.
-          az postgres flexible-server backup create -g "$RG" -s "$PSQL" -n "$name" --output none
-          done=$(az postgres flexible-server backup show -g "$RG" -s "$PSQL" -n "$name" --query completedTime -o tsv)
-          if [ -z "$done" ]; then
-            echo "::error::sauvegarde $name non terminée : rien n'est copié"
+          point=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          read -r earliest retention <<< "$(az postgres flexible-server show -g "$RG" -n "$PSQL" \
+            --query "[backup.earliestRestoreDate, backup.backupRetentionDays]" -o tsv | tr '\n' ' ')"
+          if [ -z "$earliest" ] || [ "$(date -u -d "$earliest" +%s)" -ge "$(date -u -d "$point" +%s)" ]; then
+            echo "::error::aucune sauvegarde ne couvre $point : rien n'est copié"
             exit 1
           fi
-          earliest=$(az postgres flexible-server show -g "$RG" -n "$PSQL" --query backup.earliestRestoreDate -o tsv)
           {
             echo "### Sauvegarde"
-            echo "- \`$name\` terminée le $done"
-            echo "- restauration possible à n'importe quel instant depuis $earliest"
+            echo "- sauvegarde continue d'Azure : restauration possible de $earliest à maintenant ($retention jours)"
+            echo "- instant à restaurer en cas de problème : **$point** (avant la copie)"
+            echo "- le document d'origine reste aussi en base, renommé \`crm_legacy\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: préparation
