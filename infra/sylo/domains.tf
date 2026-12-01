@@ -57,6 +57,31 @@ resource "azurerm_container_app_environment_managed_certificate" "domain" {
   depends_on = [azurerm_container_app_custom_domain.domain]
 }
 
+# Liaison du certificat géré au domaine : azurerm ne la fait pas (le domaine reste « Aucune
+# liaison »), on la pose sur l'ingress de l'application, une fois le certificat émis.
+resource "azapi_update_resource" "domain_binding" {
+  for_each = var.enable_custom_domains ? local.custom_domains : {}
+
+  type        = "Microsoft.App/containerApps@2024-03-01"
+  resource_id = azurerm_container_app.app[each.key].id
+
+  body = {
+    properties = {
+      configuration = {
+        ingress = {
+          customDomains = [{
+            name          = each.value
+            certificateId = azurerm_container_app_environment_managed_certificate.domain[each.key].id
+            bindingType   = "SniEnabled"
+          }]
+        }
+      }
+    }
+  }
+
+  depends_on = [azurerm_container_app_custom_domain.domain]
+}
+
 output "custom_domain_dns_records" {
   description = "Enregistrements DNS à créer chez le registrar pour les domaines personnalisés."
   value = merge(
