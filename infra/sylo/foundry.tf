@@ -64,3 +64,32 @@ resource "azurerm_role_assignment" "n8n_foundry" {
   principal_id         = local.lz.workload_identities.n8n.principal_id
   principal_type       = "ServicePrincipal"
 }
+
+# Transcription des mémos vocaux (voix de tiers) : Data Zone Standard pour rester dans l'UE.
+# gpt-4o-mini-transcribe n'existe qu'en Global Standard, d'où ce modèle. Facturé à l'usage.
+resource "azurerm_cognitive_deployment" "transcribe" {
+  name                   = var.transcribe_model.name
+  cognitive_account_id   = azurerm_cognitive_account.foundry.id
+  version_upgrade_option = "NoAutoUpgrade"
+
+  model {
+    format  = "OpenAI"
+    name    = var.transcribe_model.name
+    version = var.transcribe_model.version
+  }
+
+  sku {
+    name     = "DataZoneStandard"
+    capacity = var.transcribe_model.capacity
+  }
+
+  depends_on = [azurerm_cognitive_deployment.small] # un déploiement à la fois sur le compte
+}
+
+# L'API transcrit et extrait les mémos vocaux elle-même (exception à ADR-027), sans clé.
+resource "azurerm_role_assignment" "api_foundry" {
+  scope                = azurerm_cognitive_account.foundry.id
+  role_definition_name = "Cognitive Services OpenAI User"
+  principal_id         = local.lz.workload_identities.api.principal_id
+  principal_type       = "ServicePrincipal"
+}

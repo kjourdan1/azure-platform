@@ -15,13 +15,13 @@ variable "placeholder_image" {
 variable "api_image_tag" {
   description = "Tag de l'image sylo-api dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "8552db6d7cb5"
+  default     = "3ceb20261472"
 }
 
 variable "web_image_tag" {
   description = "Tag de l'image sylo-cockpit dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "8552db6d7cb5"
+  default     = "3ceb20261472"
 }
 
 # Identifiants non secrets des applications Entra créées à la main (portail).
@@ -66,5 +66,19 @@ variable "small_model" {
     name     = "gpt-5.4-mini"
     version  = "2026-03-17"
     capacity = 20
+  }
+}
+
+variable "transcribe_model" {
+  description = "Modèle de transcription des mémos vocaux (ADR-032 de Sylo) : nom, version épinglée et capacité."
+  type = object({
+    name     = string
+    version  = string
+    capacity = number
+  })
+  default = {
+    name     = "gpt-4o-transcribe"
+    version  = "2025-03-20"
+    capacity = 10
   }
 }
