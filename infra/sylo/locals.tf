@@ -109,11 +109,12 @@ locals {
       N8N_BLOCK_ENV_ACCESS_IN_NODE          = "false" # les workflows lisent leurs adresses dans $env
       # Appels sortants sans secret : les workflows demandent un jeton à l'identité managée de n8n
       # (IDENTITY_ENDPOINT), pour l'API Sylo (rôle d'application Integration) et pour Foundry.
-      AZURE_CLIENT_ID     = local.lz.workload_identities.n8n.client_id
-      SYLO_API_URL        = "https://ca-sylo-api.internal.${azurerm_container_app_environment.sylo.default_domain}"
-      SYLO_API_RESOURCE   = var.entra_api_audience
-      FOUNDRY_ENDPOINT    = trimsuffix(data.terraform_remote_state.ai.outputs.foundry_endpoint, "/")
-      FOUNDRY_MODEL_SMALL = data.terraform_remote_state.ai.outputs.chat_deployment
+      AZURE_CLIENT_ID        = local.lz.workload_identities.n8n.client_id
+      SYLO_API_URL           = "https://ca-sylo-api.internal.${azurerm_container_app_environment.sylo.default_domain}"
+      SYLO_API_RESOURCE      = var.entra_api_audience
+      FOUNDRY_ENDPOINT       = trimsuffix(data.terraform_remote_state.ai.outputs.foundry_endpoint, "/")
+      FOUNDRY_MODEL_SMALL    = data.terraform_remote_state.ai.outputs.chat_deployment
+      FOUNDRY_TOKEN_RESOURCE = "https://cognitiveservices.azure.com"
     }
   }
 
