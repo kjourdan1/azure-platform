@@ -41,14 +41,16 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      # `az monitor log-analytics query` vit dans une extension : installation sans question.
+      - name: extensions az
+        run: az config set extension.use_dynamic_install=yes_without_prompt extension.dynamic_install_allow_preview=false
+
       - name: sauvegarde de la base, vérifiée
         run: |
           name="avant-import-crm-${GITHUB_RUN_ID}"
-          # Les versions récentes d'az nomment le serveur --server-name ; les plus anciennes, --name.
-          az postgres flexible-server backup create -g "$RG" --server-name "$PSQL" --backup-name "$name" --output none \
-            || az postgres flexible-server backup create -g "$RG" --name "$PSQL" --backup-name "$name" --output none
-          done=$(az postgres flexible-server backup show -g "$RG" --server-name "$PSQL" --backup-name "$name" --query completedTime -o tsv 2>/dev/null \
-            || az postgres flexible-server backup show -g "$RG" --name "$PSQL" --backup-name "$name" --query completedTime -o tsv)
+          # Syntaxe vérifiée sur azure-cli récent : -s pour le serveur, -n pour le nom de la sauvegarde.
+          az postgres flexible-server backup create -g "$RG" -s "$PSQL" -n "$name" --output none
+          done=$(az postgres flexible-server backup show -g "$RG" -s "$PSQL" -n "$name" --query completedTime -o tsv)
           if [ -z "$done" ]; then
             echo "::error::sauvegarde $name non terminée : rien n'est copié"
             exit 1

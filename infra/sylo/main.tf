@@ -330,8 +330,10 @@ resource "azapi_resource" "web_auth" {
 }
 
 # --- Même principe pour l'interface n8n (application Entra sylo-n8n-web, affectation obligatoire).
-# Aucun chemin exclu pour l'instant : les workflows prévus (captation mail, Qonto) sont planifiés,
-# aucun webhook entrant. Les chemins /webhook* seront exclus quand un workflow en aura besoin.
+# L'authentification intégrée renvoie 403 sur tous les POST authentifiés par cookie vers n8n (création
+# du propriétaire, connexion, sauvegarde) : l'API REST et les webhooks de n8n sont donc exclus. Ils
+# restent protégés par la connexion n8n (compte propriétaire) et par l'authentification des webhooks ;
+# les pages de l'éditeur restent derrière Entra.
 resource "azapi_resource" "n8n_auth" {
   count = var.entra_n8n_client_id == "" ? 0 : 1
 
@@ -347,6 +349,7 @@ resource "azapi_resource" "n8n_auth" {
       globalValidation = {
         unauthenticatedClientAction = "RedirectToLoginPage"
         redirectToProvider          = "azureactivedirectory"
+        excludedPaths               = ["/rest/*", "/webhook/*", "/webhook-test/*", "/webhook-waiting/*"]
       }
       identityProviders = {
         azureActiveDirectory = {
