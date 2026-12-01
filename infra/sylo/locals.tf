@@ -98,7 +98,9 @@ locals {
       N8N_PROTOCOL                          = "https"
       N8N_PORT                              = "5678"
       N8N_PROXY_HOPS                        = "1"
-      WEBHOOK_URL                           = "https://ca-sylo-n8n.${azurerm_container_app_environment.sylo.default_domain}/"
+      N8N_HOST                              = var.n8n_hostname
+      N8N_EDITOR_BASE_URL                   = "https://${var.n8n_hostname}/"
+      WEBHOOK_URL                           = "https://${var.n8n_hostname}/"
       GENERIC_TIMEZONE                      = "Europe/Paris"
       TZ                                    = "Europe/Paris"
       N8N_DIAGNOSTICS_ENABLED               = "false"
