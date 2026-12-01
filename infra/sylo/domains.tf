@@ -23,7 +23,7 @@ variable "api_hostname" {
 variable "enable_custom_domains" {
   description = "Lie les domaines et crée les certificats gérés. À activer une fois les enregistrements DNS en place."
   type        = bool
-  default     = false
+  default     = true
 }
 
 locals {
