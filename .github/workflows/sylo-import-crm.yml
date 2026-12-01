@@ -12,6 +12,10 @@ on:
         description: Faire la sauvegarde et la simulation, sans copier.
         type: boolean
         default: false
+      relire:
+        description: "Seulement relire le journal d'exécutions passées (noms séparés par des espaces), sans rien lancer."
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -46,10 +50,6 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # `az monitor log-analytics query` vit dans une extension : installation sans question.
-      - name: extensions az
-        run: az config set extension.use_dynamic_install=yes_without_prompt extension.dynamic_install_allow_preview=false
-
       # Sylo vit dans sa propre subscription (lz_sylo), pas dans celle des secrets : on prend celle
       # qui contient le groupe de ressources, comme le provider de infra/sylo.
       - name: subscription de Sylo
@@ -67,6 +67,7 @@ jobs:
       # donc celle qu'Azure fait en continu (restauration à n'importe quel instant, 7 jours) :
       # on vérifie qu'elle couvre bien le moment présent et on note l'instant à restaurer.
       - name: sauvegarde de la base, vérifiée
+        if: ${{ inputs.relire == '' }}
         run: |
           point=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           read -r earliest retention <<< "$(az postgres flexible-server show -g "$RG" -n "$PSQL" \
@@ -89,9 +90,20 @@ jobs:
           # Le conteneur du job de migration, tel quel (image, variables, identité), avec une autre commande.
           az containerapp job show -g "$RG" -n "$JOB" --query "properties.template" -o json > template.json
 
+      - name: relecture des journaux
+        if: ${{ inputs.relire != '' }}
+        env:
+          RELIRE: ${{ inputs.relire }}
+        run: |
+          # Noms d'exécution seulement (lettres, chiffres, tirets) : rien d'autre n'atteint le shell.
+          [[ "$RELIRE" =~ ^[a-z0-9\ -]+$ ]] || { echo "::error::noms d'exécution invalides"; exit 1; }
+          # shellcheck disable=SC2086
+          ./.github/scripts/sylo-import-run.sh --relire $RELIRE
+
       - name: simulation
+        if: ${{ inputs.relire == '' }}
         run: ./.github/scripts/sylo-import-run.sh --dry-run
 
       - name: copie
-        if: ${{ !inputs.simulation_seulement }}
+        if: ${{ inputs.relire == '' && !inputs.simulation_seulement }}
         run: ./.github/scripts/sylo-import-run.sh
