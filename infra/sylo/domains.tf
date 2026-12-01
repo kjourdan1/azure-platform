@@ -123,23 +123,10 @@ variable "aca_subnet_cidr" {
   default     = "10.51.0.0/27"
 }
 
-# IP sortantes de l'environnement : les appels du cockpit vers l'URL publique de l'API en
-# proviennent (lues sur l'application web existante, sans dépendance vers la ressource).
-data "azapi_resource" "web_outbound" {
-  type                   = "Microsoft.App/containerApps@2024-03-01"
-  resource_id            = "${local.lz.resource_group.id}/providers/Microsoft.App/containerApps/${local.apps.web.name}"
-  response_export_values = ["properties.outboundIpAddresses"]
-}
-
 locals {
-  api_allowed_cidrs = merge(
-    {
-      vps = var.vps_ip_cidr
-      aca = var.aca_subnet_cidr
-      env = "${azurerm_container_app_environment.sylo.static_ip_address}/32"
-    },
-    {
-      for i, ip in tolist(data.azapi_resource.web_outbound.output.properties.outboundIpAddresses) : "out${i}" => "${ip}/32"
-    }
-  )
+  # Cockpit et n8n appellent l'API par l'adresse interne (IP du sous-réseau).
+  api_allowed_cidrs = {
+    vps = var.vps_ip_cidr
+    aca = var.aca_subnet_cidr
+  }
 }
