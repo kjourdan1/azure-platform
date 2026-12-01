@@ -1,4 +1,4 @@
-# --- Domaines personnalisés du cockpit (app) et de l'API (api), certificats gérés par Azure.
+# --- Domaines personnalisés du cockpit (app), de l'API (api) et de n8n (n8n), certificats gérés par Azure.
 # La zone DNS de sylo.sh reste chez le registrar (elle porte aussi le courrier) : les
 # enregistrements sont à créer à la main, en deux temps.
 #   1. enable_custom_domains = false : appliquer, lire la sortie custom_domain_dns_records,
@@ -20,6 +20,12 @@ variable "api_hostname" {
   default     = "api.sylo.sh"
 }
 
+variable "n8n_hostname" {
+  description = "Nom de domaine de l'interface n8n (protégée par Entra, application sylo-n8n-web)."
+  type        = string
+  default     = "n8n.sylo.sh"
+}
+
 variable "enable_custom_domains" {
   description = "Lie les domaines et crée les certificats gérés. À activer une fois les enregistrements DNS en place."
   type        = bool
@@ -30,6 +36,7 @@ locals {
   custom_domains = {
     web = var.app_hostname
     api = var.api_hostname
+    n8n = var.n8n_hostname
   }
 }
 

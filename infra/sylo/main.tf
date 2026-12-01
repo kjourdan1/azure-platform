@@ -242,6 +242,22 @@ resource "azurerm_container_app" "app" {
       }
     }
 
+    # n8n : l'authentification Entra intégrée refuse (403) les POST du navigateur dont l'origine
+    # n'est pas autorisée par la politique CORS de l'ingress, même en same-origin (création du
+    # compte propriétaire, connexion). On autorise le domaine n8n et le FQDN par défaut.
+    dynamic "cors" {
+      for_each = each.key == "n8n" ? [1] : []
+      content {
+        allowed_origins = [
+          "https://${var.n8n_hostname}",
+          "https://ca-sylo-n8n.${azurerm_container_app_environment.sylo.default_domain}",
+        ]
+        allowed_methods           = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+        allowed_headers           = ["*"]
+        allow_credentials_enabled = true
+      }
+    }
+
     traffic_weight {
       percentage      = 100
       latest_revision = true
