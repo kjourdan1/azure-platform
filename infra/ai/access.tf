@@ -46,3 +46,12 @@ resource "azurerm_role_assignment" "ai_gateway_chat" {
   principal_id         = data.terraform_remote_state.lz_aks.outputs.workload_identities.ai_chat.principal_id
   principal_type       = "ServicePrincipal"
 }
+
+# n8n de Sylo (ACA, identité managée) : inférence seule pour l'extraction des mails et les
+# brouillons (petit modèle). Aucune clé : jeton Entra demandé par le workflow.
+resource "azurerm_role_assignment" "sylo_n8n_inference" {
+  scope                = azurerm_cognitive_account.foundry.id
+  role_definition_name = "Cognitive Services OpenAI User"
+  principal_id         = data.terraform_remote_state.lz_sylo.outputs.workload_identities.n8n.principal_id
+  principal_type       = "ServicePrincipal"
+}

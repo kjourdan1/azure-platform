@@ -10,6 +10,18 @@ data "terraform_remote_state" "landing_zone" {
 }
 
 # Socle réseau, Key Vault, ACR et identités de la landing zone Sylo.
+# Compte Foundry partagé (stack ai) : endpoint et déploiement appelés par les workflows n8n.
+data "terraform_remote_state" "ai" {
+  backend = "azurerm"
+  config = {
+    resource_group_name  = "rg-azpl-tfstate-prd-frc-001"
+    storage_account_name = "stazpltfstateprdfrc002"
+    container_name       = "tfstate"
+    key                  = "ai.tfstate"
+    use_azuread_auth     = true
+  }
+}
+
 data "terraform_remote_state" "lz_sylo" {
   backend = "azurerm"
   config = {
