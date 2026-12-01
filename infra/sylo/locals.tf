@@ -116,4 +116,14 @@ locals {
     QONTO_API_LOGIN        = "qonto-api-login"
     QONTO_API_SECRET       = "qonto-api-secret"
   }
+
+  # Secrets Key Vault par application (l'API lit Qonto en lecture seule, module finance).
+  app_secrets = {
+    api = {
+      QONTO_API_LOGIN  = "qonto-api-login"
+      QONTO_API_SECRET = "qonto-api-secret"
+    }
+    web = {}
+    n8n = local.n8n_secrets
+  }
 }
