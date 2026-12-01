@@ -15,6 +15,23 @@ resource "azurerm_cognitive_account" "foundry" {
 
   local_auth_enabled            = false
   public_network_access_enabled = true
+  project_management_enabled    = true
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  tags = local.tags
+}
+
+# Projet repris de la stack ai de l'ancien tenant : espace de travail (agents, évaluations).
+# Le déploiement de modèle ci-dessous est partagé, aucun second modèle n'est créé.
+resource "azurerm_cognitive_account_project" "platform" {
+  name                 = "azure-platform"
+  cognitive_account_id = azurerm_cognitive_account.foundry.id
+  location             = local.lz.resource_group.location
+  display_name         = "Azure Platform"
+  description          = "Projet de la plateforme : agents et évaluations."
 
   identity {
     type = "SystemAssigned"
