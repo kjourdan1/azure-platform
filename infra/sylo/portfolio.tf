@@ -6,7 +6,9 @@ resource "azapi_resource" "portfolio" {
   type      = "Microsoft.Web/staticSites@2025-03-01"
   name      = "swa-${local.project}-portfolio-${local.suffix}"
   parent_id = local.lz.resource_group.id
-  location  = "westeurope"
+  # westeurope et francecentral refusent les nouvelles Static Web Apps sur cette subscription
+  # (locationineligible). Le contenu est servi en global : la région ne porte que les métadonnées.
+  location = "eastus2"
   tags      = local.tags
 
   body = {
