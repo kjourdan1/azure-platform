@@ -101,3 +101,25 @@ output "custom_domain_dns_records" {
     }
   )
 }
+
+# --- Restriction d'accès à l'API : le VPS, le sous-réseau de l'environnement (appels internes du
+# cockpit et de n8n) et l'IP sortante de l'environnement. L'authentification Entra reste exigée.
+variable "vps_ip_cidr" {
+  description = "IP publique du VPS autorisée à appeler l'API (MCP)."
+  type        = string
+  default     = "137.74.170.209/32"
+}
+
+variable "aca_subnet_cidr" {
+  description = "Sous-réseau de l'environnement Container Apps (cidrsubnet(address_space, 3, 0) de lz-sylo)."
+  type        = string
+  default     = "10.51.0.0/27"
+}
+
+locals {
+  api_allowed_cidrs = {
+    vps = var.vps_ip_cidr
+    aca = var.aca_subnet_cidr
+    env = "${azurerm_container_app_environment.sylo.static_ip_address}/32"
+  }
+}

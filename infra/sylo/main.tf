@@ -231,6 +231,17 @@ resource "azurerm_container_app" "app" {
     target_port      = local.images[each.key].port
     transport        = "auto"
 
+    # API : accès limité au VPS (Claude Code, MCP) et à l'intérieur de l'environnement (cockpit,
+    # n8n). Les autres applications restent ouvertes, derrière l'authentification Entra.
+    dynamic "ip_security_restriction" {
+      for_each = each.key == "api" ? local.api_allowed_cidrs : {}
+      content {
+        name             = ip_security_restriction.key
+        ip_address_range = ip_security_restriction.value
+        action           = "Allow"
+      }
+    }
+
     traffic_weight {
       percentage      = 100
       latest_revision = true
