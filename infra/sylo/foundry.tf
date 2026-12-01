@@ -16,6 +16,10 @@ resource "azurerm_cognitive_account" "foundry" {
   local_auth_enabled            = false
   public_network_access_enabled = true
 
+  identity {
+    type = "SystemAssigned"
+  }
+
   tags = local.tags
 }
 
