@@ -45,6 +45,19 @@ jobs:
       - name: extensions az
         run: az config set extension.use_dynamic_install=yes_without_prompt extension.dynamic_install_allow_preview=false
 
+      # Sylo vit dans sa propre subscription (lz_sylo), pas dans celle des secrets : on prend celle
+      # qui contient le groupe de ressources, comme le provider de infra/sylo.
+      - name: subscription de Sylo
+        run: |
+          for sub in $(az account list --query "[].id" -o tsv); do
+            if az group show -g "$RG" --subscription "$sub" --output none 2>/dev/null; then
+              az account set --subscription "$sub"
+              exit 0
+            fi
+          done
+          echo "::error::groupe $RG introuvable dans les subscriptions de l'identité"
+          exit 1
+
       - name: sauvegarde de la base, vérifiée
         run: |
           name="avant-import-crm-${GITHUB_RUN_ID}"
