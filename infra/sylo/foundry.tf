@@ -1,0 +1,45 @@
+# Petit modèle de Sylo (ADR-026, ADR-027) : extraction des mails et brouillons rédigés par n8n.
+# Compte Foundry dans la subscription Sylo (le compte de la stack ai n'existe pas dans ce tenant).
+# Aucun coût fixe : seul le token consommé est facturé. Aucune clé : n8n demande un jeton Entra
+# avec son identité managée (rôle Cognitive Services OpenAI User ci-dessous).
+resource "azurerm_cognitive_account" "foundry" {
+  #checkov:skip=CKV_AZURE_134:Endpoint public : n8n sort d'ACA sans IP fixe (NAT Gateway interdite) ; accès Entra uniquement (clés désactivées)
+  #checkov:skip=CKV2_AZURE_22:Chiffrement CMK : Key Vault et rotation à opérer, chiffrement Microsoft par défaut
+  #checkov:skip=CKV_AZURE_247:Compte d'inférence seule, sans agent ni outil sortant
+  name                  = "aif-${local.project}-sylo-${local.suffix}"
+  resource_group_name   = local.lz.resource_group.name
+  location              = local.lz.resource_group.location
+  kind                  = "AIServices"
+  sku_name              = "S0"
+  custom_subdomain_name = "aif-${local.project}-sylo-${local.suffix}"
+
+  local_auth_enabled            = false
+  public_network_access_enabled = true
+
+  tags = local.tags
+}
+
+# Data Zone Standard : traitement dans la zone UE, facturé au token. Version épinglée.
+resource "azurerm_cognitive_deployment" "small" {
+  name                   = var.small_model.name
+  cognitive_account_id   = azurerm_cognitive_account.foundry.id
+  version_upgrade_option = "NoAutoUpgrade"
+
+  model {
+    format  = "OpenAI"
+    name    = var.small_model.name
+    version = var.small_model.version
+  }
+
+  sku {
+    name     = "DataZoneStandard"
+    capacity = var.small_model.capacity
+  }
+}
+
+resource "azurerm_role_assignment" "n8n_foundry" {
+  scope                = azurerm_cognitive_account.foundry.id
+  role_definition_name = "Cognitive Services OpenAI User"
+  principal_id         = local.lz.workload_identities.n8n.principal_id
+  principal_type       = "ServicePrincipal"
+}

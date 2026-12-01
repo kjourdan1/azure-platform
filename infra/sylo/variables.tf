@@ -54,3 +54,17 @@ variable "entra_n8n_client_id" {
   type        = string
   default     = "f48be47c-5caf-4c1c-9abd-dac41cd88960"
 }
+
+variable "small_model" {
+  description = "Petit modèle des routines n8n : nom, version épinglée et capacité (milliers de tokens par minute)."
+  type = object({
+    name     = string
+    version  = string
+    capacity = number
+  })
+  default = {
+    name     = "gpt-5.4-mini"
+    version  = "2026-03-17"
+    capacity = 20
+  }
+}

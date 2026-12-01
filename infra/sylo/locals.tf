@@ -112,8 +112,8 @@ locals {
       AZURE_CLIENT_ID        = local.lz.workload_identities.n8n.client_id
       SYLO_API_URL           = "https://ca-sylo-api.internal.${azurerm_container_app_environment.sylo.default_domain}"
       SYLO_API_RESOURCE      = var.entra_api_audience
-      FOUNDRY_ENDPOINT       = trimsuffix(data.terraform_remote_state.ai.outputs.foundry_endpoint, "/")
-      FOUNDRY_MODEL_SMALL    = data.terraform_remote_state.ai.outputs.chat_deployment
+      FOUNDRY_ENDPOINT       = trimsuffix(azurerm_cognitive_account.foundry.endpoint, "/")
+      FOUNDRY_MODEL_SMALL    = azurerm_cognitive_deployment.small.name
       FOUNDRY_TOKEN_RESOURCE = "https://cognitiveservices.azure.com"
     }
   }
