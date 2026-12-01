@@ -269,3 +269,29 @@ resource "azurerm_role_assignment" "build_acr_push" {
   principal_id         = azurerm_user_assigned_identity.build.principal_id
   principal_type       = "ServicePrincipal"
 }
+
+# --- Déploiement du portfolio (Static Web App swa-azpl-portfolio-prd-frc-001, hors Terraform) :
+# identité fédérée en OIDC sur l'environnement GitHub « sylo » du dépôt portfolio-kj, avec le
+# droit de lire le jeton de déploiement de cette seule Static Web App. Le workflow le récupère à
+# l'exécution (az staticwebapp secrets list) : aucun jeton stocké dans GitHub.
+resource "azurerm_user_assigned_identity" "portfolio" {
+  name                = "id-${local.project}-sylo-portfolio-${local.suffix}"
+  resource_group_name = azurerm_resource_group.sylo.name
+  location            = azurerm_resource_group.sylo.location
+  tags                = local.tags
+}
+
+resource "azurerm_federated_identity_credential" "portfolio" {
+  name                      = "github-portfolio-sylo"
+  user_assigned_identity_id = azurerm_user_assigned_identity.portfolio.id
+  issuer                    = "https://token.actions.githubusercontent.com"
+  audience                  = ["api://AzureADTokenExchange"]
+  subject                   = "repo:${var.portfolio_repository}:environment:sylo"
+}
+
+resource "azurerm_role_assignment" "portfolio_swa" {
+  scope                = "${azurerm_resource_group.sylo.id}/providers/Microsoft.Web/staticSites/${var.portfolio_static_web_app}"
+  role_definition_name = "Contributor"
+  principal_id         = azurerm_user_assigned_identity.portfolio.principal_id
+  principal_type       = "ServicePrincipal"
+}

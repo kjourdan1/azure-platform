@@ -63,3 +63,11 @@ output "build_identity" {
     principal_id = azurerm_user_assigned_identity.build.principal_id
   }
 }
+
+output "portfolio_identity" {
+  description = "Identité OIDC du déploiement du portfolio (AZURE_CLIENT_ID du workflow portfolio-kj)."
+  value = {
+    client_id    = azurerm_user_assigned_identity.portfolio.client_id
+    principal_id = azurerm_user_assigned_identity.portfolio.principal_id
+  }
+}

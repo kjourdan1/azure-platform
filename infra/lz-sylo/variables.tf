@@ -33,3 +33,15 @@ variable "app_repository" {
   type        = string
   default     = "kjourdan1/sylo"
 }
+
+variable "portfolio_repository" {
+  description = "Dépôt GitHub du portfolio, autorisé à déployer sa Static Web App par OIDC (environnement sylo)."
+  type        = string
+  default     = "kjourdan1/portfolio-kj"
+}
+
+variable "portfolio_static_web_app" {
+  description = "Nom de la Static Web App du portfolio dans le resource group de Sylo."
+  type        = string
+  default     = "swa-azpl-portfolio-prd-frc-001"
+}
