@@ -79,6 +79,9 @@ resource "azurerm_container_app_job" "n8n_bootstrap" {
         SELECT format('ALTER ROLE n8n PASSWORD %L', :'pw') \gexec
         GRANT n8n TO syloadmin;
         ALTER DATABASE n8n OWNER TO n8n;
+        \c n8n
+        ALTER SCHEMA public OWNER TO n8n;
+        GRANT ALL ON SCHEMA public TO n8n;
         SQL
       EOT
       ]
@@ -111,8 +114,10 @@ resource "azurerm_container_app_job" "n8n_bootstrap" {
   }
 }
 
+# Relance le job quand le mot de passe ou le script change (v2 : schéma public de la base n8n,
+# détenu par azure_pg_admin sur PostgreSQL Flexible, d'où « permission denied for schema public »).
 resource "terraform_data" "n8n_bootstrap_trigger" {
-  input = sha256(random_password.n8n_db.result)
+  input = sha256("${random_password.n8n_db.result}-v2")
 }
 
 resource "azapi_resource_action" "n8n_bootstrap_start" {
