@@ -28,3 +28,34 @@ output "portfolio" {
   description = "Nom d'hôte par défaut du nouveau portfolio (cible du CNAME www)."
   value       = azapi_resource.portfolio.output.properties.defaultHostname
 }
+
+# Déploiement du portfolio par OIDC : le workflow de portfolio-kj se connecte avec cette identité
+# et lit lui-même le jeton de déploiement du site. Aucun secret stocké côté GitHub.
+resource "azurerm_user_assigned_identity" "portfolio_deploy" {
+  name                = "id-${local.project}-portfolio-deploy-${local.suffix}"
+  resource_group_name = local.lz.resource_group.name
+  location            = local.lz.resource_group.location
+  tags                = local.tags
+}
+
+# Branche main uniquement : un workflow lancé depuis une autre branche ne peut pas déployer.
+resource "azurerm_federated_identity_credential" "portfolio_deploy" {
+  name                      = "github-portfolio-kj-main"
+  user_assigned_identity_id = azurerm_user_assigned_identity.portfolio_deploy.id
+  issuer                    = "https://token.actions.githubusercontent.com"
+  audience                  = ["api://AzureADTokenExchange"]
+  subject                   = "repo:kjourdan1/portfolio-kj:ref:refs/heads/main"
+}
+
+# Contributor limité à ce seul site : lire le jeton de déploiement, rien d'autre.
+resource "azurerm_role_assignment" "portfolio_deploy" {
+  scope                = azapi_resource.portfolio.id
+  role_definition_name = "Contributor"
+  principal_id         = azurerm_user_assigned_identity.portfolio_deploy.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+output "portfolio_deploy_client_id" {
+  description = "Client ID de l'identité de déploiement (identifiant, pas un secret)."
+  value       = azurerm_user_assigned_identity.portfolio_deploy.client_id
+}
