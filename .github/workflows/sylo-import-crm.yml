@@ -44,8 +44,11 @@ jobs:
       - name: sauvegarde de la base, vérifiée
         run: |
           name="avant-import-crm-${GITHUB_RUN_ID}"
-          az postgres flexible-server backup create -g "$RG" -n "$PSQL" --backup-name "$name" --output none
-          done=$(az postgres flexible-server backup show -g "$RG" -n "$PSQL" --backup-name "$name" --query completedTime -o tsv)
+          # Les versions récentes d'az nomment le serveur --server-name ; les plus anciennes, --name.
+          az postgres flexible-server backup create -g "$RG" --server-name "$PSQL" --backup-name "$name" --output none \
+            || az postgres flexible-server backup create -g "$RG" --name "$PSQL" --backup-name "$name" --output none
+          done=$(az postgres flexible-server backup show -g "$RG" --server-name "$PSQL" --backup-name "$name" --query completedTime -o tsv 2>/dev/null \
+            || az postgres flexible-server backup show -g "$RG" --name "$PSQL" --backup-name "$name" --query completedTime -o tsv)
           if [ -z "$done" ]; then
             echo "::error::sauvegarde $name non terminée : rien n'est copié"
             exit 1
