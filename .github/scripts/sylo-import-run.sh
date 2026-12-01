@@ -33,7 +33,10 @@ echo "statut : $status"
 query="ContainerAppConsoleLogs_CL | where ContainerGroupName_s startswith '${exec_name}' | order by TimeGenerated asc | project Log_s"
 out=""
 for _ in $(seq 1 20); do
-  out=$(az monitor log-analytics query -w "$LAW_ID" --analytics-query "$query" --query "[].Log_s" -o tsv || true)
+  # API Log Analytics par az rest : l'extension log-analytics n'a plus de version stable installable.
+  out=$(az rest --method post --url "https://api.loganalytics.io/v1/workspaces/${LAW_ID}/query" \
+    --resource "https://api.loganalytics.io" --body "$(jq -n --arg q "$query" '{query: $q}')" \
+    --query "tables[0].rows[].[0]" -o tsv 2>/dev/null || true)
   [ -n "$out" ] && grep -q "Simulation\|Import terminé\|rien à importer\|Error\|Traceback" <<< "$out" && break
   sleep 30
 done
