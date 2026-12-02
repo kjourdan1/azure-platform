@@ -93,7 +93,7 @@ resource "azurerm_key_vault_secret" "brief_recipient" {
 #   3. "linked"  : lie le domaine vérifié et passe le brief sur « Sylo » <donotreply@sylo.sh>.
 variable "mail_domain_stage" {
   type        = string
-  default     = "created"
+  default     = "verify"
   description = "Étape du domaine d'envoi sylo.sh : created, verify ou linked."
   validation {
     condition     = contains(["created", "verify", "linked"], var.mail_domain_stage)
