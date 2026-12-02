@@ -128,3 +128,10 @@ output "mail_dns_records" {
   description = "Enregistrements DNS à poser chez le registrar pour envoyer depuis sylo.sh."
   value       = azurerm_email_communication_service_domain.sylo_sh.verification_records
 }
+
+# Azure crée lui-même DoNotReply sur un domaine vérifié : on le reprend pour lui donner le nom « Sylo ».
+import {
+  for_each = var.mail_domain_stage == "linked" ? toset(["0"]) : toset([])
+  to       = azurerm_email_communication_service_domain_sender_username.donotreply[0]
+  id       = "${azurerm_email_communication_service_domain.sylo_sh.id}/senderUsernames/donotreply"
+}
