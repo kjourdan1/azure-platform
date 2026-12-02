@@ -204,6 +204,9 @@ resource "azurerm_container_app" "app" {
   workload_profile_name        = "Consumption"
   tags                         = local.tags
 
+  # Les secrets Key Vault sont référencés par URI : on attend que le brief-recipient existe (email.tf).
+  depends_on = [azurerm_key_vault_secret.brief_recipient]
+
   identity {
     type         = "UserAssigned"
     identity_ids = [local.lz.workload_identities[each.key].id]

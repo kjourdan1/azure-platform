@@ -32,6 +32,7 @@ locals {
   resource_providers = {
     "Microsoft.App"                     = []
     "Microsoft.CognitiveServices"       = []
+    "Microsoft.Communication"           = [] # brief du matin de Sylo (mail ACS)
     "Microsoft.Consumption"             = []
     "Microsoft.ContainerRegistry"       = []
     "Microsoft.ContainerService"        = []
