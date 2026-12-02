@@ -120,6 +120,10 @@ locals {
       FOUNDRY_ENDPOINT       = trimsuffix(azurerm_cognitive_account.foundry.endpoint, "/")
       FOUNDRY_MODEL_SMALL    = azurerm_cognitive_deployment.small.name
       FOUNDRY_TOKEN_RESOURCE = "https://cognitiveservices.azure.com"
+      # Brief du matin (email.tf) : envoi par Azure Communication Services avec l'identité managée.
+      ACS_ENDPOINT       = "https://${azurerm_communication_service.sylo.hostname}"
+      ACS_TOKEN_RESOURCE = "https://communication.azure.com"
+      BRIEF_FROM         = "DoNotReply@${azurerm_email_communication_service_domain.azure_managed.mail_from_sender_domain}"
     }
   }
 
@@ -130,6 +134,7 @@ locals {
     N8N_ENCRYPTION_KEY     = "n8n-encryption-key"
     QONTO_API_LOGIN        = "qonto-api-login"
     QONTO_API_SECRET       = "qonto-api-secret"
+    BRIEF_TO               = "brief-recipient"
   }
 
   # Secrets Key Vault par application (l'API lit Qonto en lecture seule, module finance).
