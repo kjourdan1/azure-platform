@@ -24,21 +24,51 @@ resource "azurerm_email_communication_service_domain" "azure_managed" {
   tags              = local.tags
 }
 
-resource "azurerm_communication_service" "sylo" {
-  name                = "acs-azpl-sylo-prd-001"
-  resource_group_name = local.lz.resource_group.name
-  data_location       = "Europe"
-  tags                = local.tags
+# Ressource ACS en azapi : le provider azurerm lit les clés d'accès (listKeys) à chaque plan, ce que
+# l'identité de plan des PR (lecture seule) n'a pas le droit de faire. azapi ne lit que la ressource.
+# n8n n'utilise aucune clé (identité managée). Le domaine est lié dans le corps (linkedDomains).
+resource "azapi_resource" "communication" {
+  type      = "Microsoft.Communication/communicationServices@2023-04-01"
+  name      = "acs-azpl-sylo-prd-001"
+  parent_id = local.lz.resource_group.id
+  location  = "global"
+  tags      = local.tags
+
+  body = {
+    properties = {
+      dataLocation = "Europe"
+      linkedDomains = concat(
+        [azurerm_email_communication_service_domain.azure_managed.id],
+        var.mail_domain_stage == "linked" ? [azurerm_email_communication_service_domain.sylo_sh.id] : [],
+      )
+    }
+  }
+
+  response_export_values = ["properties.hostName"]
 }
 
-resource "azurerm_communication_service_email_domain_association" "sylo" {
-  communication_service_id = azurerm_communication_service.sylo.id
-  email_service_domain_id  = azurerm_email_communication_service_domain.azure_managed.id
+import {
+  to = azapi_resource.communication
+  id = "${local.lz.resource_group.id}/providers/Microsoft.Communication/communicationServices/acs-azpl-sylo-prd-001"
+}
+
+removed {
+  from = azurerm_communication_service.sylo
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = azurerm_communication_service_email_domain_association.sylo
+  lifecycle {
+    destroy = false
+  }
 }
 
 # Rôle intégré minimal documenté pour l'envoi de mail par Entra ID.
 resource "azurerm_role_assignment" "n8n_email" {
-  scope                = azurerm_communication_service.sylo.id
+  scope                = azapi_resource.communication.id
   role_definition_name = "Communication and Email Service Owner"
   principal_id         = local.lz.workload_identities.n8n.principal_id
   principal_type       = "ServicePrincipal"
@@ -54,4 +84,47 @@ resource "azurerm_key_vault_secret" "brief_recipient" {
   lifecycle {
     prevent_destroy = true
   }
+}
+
+# --- Expéditeur donotreply@sylo.sh (demande de Killian, 02/12). La zone DNS reste chez le registrar
+# (comme domains.tf), d'où trois temps pilotés par mail_domain_stage :
+#   1. "created" : crée le domaine ; lire la sortie mail_dns_records et poser les enregistrements chez le registrar.
+#   2. "verify"  : demande à Azure de vérifier le domaine, SPF et DKIM.
+#   3. "linked"  : lie le domaine vérifié et passe le brief sur « Sylo » <donotreply@sylo.sh>.
+variable "mail_domain_stage" {
+  type        = string
+  default     = "created"
+  description = "Étape du domaine d'envoi sylo.sh : created, verify ou linked."
+  validation {
+    condition     = contains(["created", "verify", "linked"], var.mail_domain_stage)
+    error_message = "created, verify ou linked."
+  }
+}
+
+resource "azurerm_email_communication_service_domain" "sylo_sh" {
+  name              = "sylo.sh"
+  email_service_id  = azurerm_email_communication_service.sylo.id
+  domain_management = "CustomerManaged"
+  tags              = local.tags
+}
+
+resource "azapi_resource_action" "sylo_sh_verify" {
+  for_each    = var.mail_domain_stage == "created" ? toset([]) : toset(["Domain", "SPF", "DKIM", "DKIM2"])
+  type        = "Microsoft.Communication/emailServices/domains@2023-04-01"
+  resource_id = azurerm_email_communication_service_domain.sylo_sh.id
+  action      = "initiateVerification"
+  method      = "POST"
+  body        = { verificationType = each.key }
+}
+
+resource "azurerm_email_communication_service_domain_sender_username" "donotreply" {
+  count                   = var.mail_domain_stage == "linked" ? 1 : 0
+  name                    = "donotreply"
+  email_service_domain_id = azurerm_email_communication_service_domain.sylo_sh.id
+  display_name            = "Sylo"
+}
+
+output "mail_dns_records" {
+  description = "Enregistrements DNS à poser chez le registrar pour envoyer depuis sylo.sh."
+  value       = azurerm_email_communication_service_domain.sylo_sh.verification_records
 }

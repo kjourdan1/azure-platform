@@ -121,9 +121,9 @@ locals {
       FOUNDRY_MODEL_SMALL    = azurerm_cognitive_deployment.small.name
       FOUNDRY_TOKEN_RESOURCE = "https://cognitiveservices.azure.com"
       # Brief du matin (email.tf) : envoi par Azure Communication Services avec l'identité managée.
-      ACS_ENDPOINT       = "https://${azurerm_communication_service.sylo.hostname}"
+      ACS_ENDPOINT       = "https://${azapi_resource.communication.output.properties.hostName}"
       ACS_TOKEN_RESOURCE = "https://communication.azure.com"
-      BRIEF_FROM         = "DoNotReply@${azurerm_email_communication_service_domain.azure_managed.mail_from_sender_domain}"
+      BRIEF_FROM         = var.mail_domain_stage == "linked" ? "donotreply@sylo.sh" : "DoNotReply@${azurerm_email_communication_service_domain.azure_managed.mail_from_sender_domain}"
     }
   }
 
