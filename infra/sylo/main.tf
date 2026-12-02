@@ -312,6 +312,8 @@ resource "azapi_resource" "web_auth" {
       globalValidation = {
         unauthenticatedClientAction = "RedirectToLoginPage"
         redirectToProvider          = "azureactivedirectory"
+        # Manifeste et icônes de la PWA : iOS les lit sans cookie de session. Aucune donnée dedans.
+        excludedPaths = ["/manifest.webmanifest", "/apple-icon.png", "/icons/*"]
       }
       identityProviders = {
         azureActiveDirectory = {
