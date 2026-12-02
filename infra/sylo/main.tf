@@ -351,7 +351,7 @@ resource "azapi_resource" "n8n_auth" {
       globalValidation = {
         unauthenticatedClientAction = "RedirectToLoginPage"
         redirectToProvider          = "azureactivedirectory"
-        excludedPaths               = ["/rest/*", "/webhook/*", "/webhook-test/*", "/webhook-waiting/*"]
+        excludedPaths               = ["/rest/*", "/api/v1/*", "/webhook/*", "/webhook-test/*", "/webhook-waiting/*"]
       }
       identityProviders = {
         azureActiveDirectory = {
