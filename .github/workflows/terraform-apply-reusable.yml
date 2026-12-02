@@ -1,7 +1,7 @@
 name: terraform-apply-reusable
 
 # Job d'apply partagé : un workflow par stack (apply-<stack>, lab-up pour le cluster)
-# l'appelle avec sa couche. Mêmes garde-fous partout : environnement prd protégé, plan
+# l'appelle avec sa couche. Mêmes garde-fous partout : apply depuis main seulement, plan
 # recalculé puis appliqué tel quel.
 on:
   workflow_call:
@@ -23,12 +23,11 @@ jobs:
   apply:
     name: apply (${{ matrix.root }})
     runs-on: ubuntu-24.04
-    # L'environnement porte la protection : approbation obligatoire, branche main uniquement.
+    # L'environnement prd porte les secrets d'apply ; l'apply ne part que de main (pas d'approbation).
     # C'est aussi lui qui donne au jeton OIDC le sub ...:environment:prd attendu par l'identité apply.
     environment: prd
     permissions:
       contents: read
-      actions: read # lecture des règles de protection de l'environnement
       id-token: write
     strategy:
       fail-fast: false
@@ -53,20 +52,13 @@ jobs:
       TF_VAR_ai_gateway_client_id: ${{ secrets.AI_GATEWAY_CLIENT_ID }} # infra/aks seulement
       TF_VAR_operator_object_id: ${{ secrets.OPERATOR_OBJECT_ID }}
     steps:
-      # GitHub crée un environnement inexistant à la volée, sans aucune protection. Si
-      # l'approbation n'est pas configurée, le job démarre sans attendre : on l'arrête ici.
-      - name: protection de l'environnement
-        working-directory: ${{ github.workspace }}
-        env:
-          GH_TOKEN: ${{ github.token }}
+      # Depuis le 2026-12-02, prd n'exige plus d'approbation (décision de Killian) : le garde-fou
+      # restant interdit tout apply qui ne part pas de main.
+      - name: apply depuis main uniquement
+        if: github.ref != 'refs/heads/main'
         run: |
-          env_json=$(gh api "repos/${GITHUB_REPOSITORY}/environments/prd")
-          reviewers=$(jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' <<< "$env_json")
-          bypass=$(jq '.can_admins_bypass' <<< "$env_json")
-          if [ "$reviewers" -lt 1 ] || [ "$bypass" != "false" ]; then
-            echo "::error::environment prd must require a reviewer and forbid admin bypass"
-            exit 1
-          fi
+          echo "::error::apply only runs from main (got ${GITHUB_REF})"
+          exit 1
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
