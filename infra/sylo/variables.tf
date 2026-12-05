@@ -15,13 +15,13 @@ variable "placeholder_image" {
 variable "api_image_tag" {
   description = "Tag de l'image sylo-api dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "4f84aac35093"
+  default     = "8be1b0366b5d"
 }
 
 variable "web_image_tag" {
   description = "Tag de l'image sylo-cockpit dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "4f84aac35093"
+  default     = "8be1b0366b5d"
 }
 
 # Identifiants non secrets des applications Entra créées à la main (portail).
