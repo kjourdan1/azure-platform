@@ -85,6 +85,11 @@ locals {
       FOUNDRY_ENDPOINT         = trimsuffix(azurerm_cognitive_account.foundry.endpoint, "/")
       FOUNDRY_MODEL_SMALL      = azurerm_cognitive_deployment.small.name
       FOUNDRY_MODEL_TRANSCRIBE = azurerm_cognitive_deployment.transcribe.name
+      # Boîte Sylo par Graph (ADR-007 amendé) : absences pour le CRA, brouillon de mail du CRA (story 4.6).
+      # Accès limité à la seule boîte Sylo par Exchange (scripts/sylo/grant-sylo-api-mailbox.ps1) :
+      # à lancer avant de passer cra_mail_draft_enabled à true. Jamais d'envoi (pas de Mail.Send).
+      CALENDAR_SOURCE        = var.sylo_mailbox_enabled ? "graph" : "fake"
+      CRA_MAIL_DRAFT_ENABLED = var.sylo_mailbox_enabled ? "true" : "false"
     }
     web = {
       COCKPIT_STOCKAGE  = "sylo"
@@ -140,10 +145,10 @@ locals {
 
   # Secrets Key Vault par application (l'API lit Qonto en lecture seule, module finance).
   app_secrets = {
-    api = {
+    api = merge({
       QONTO_API_LOGIN  = "qonto-api-login"
       QONTO_API_SECRET = "qonto-api-secret"
-    }
+    }, var.sylo_mailbox_enabled ? { SYLO_MAILBOX = "sylo-mailbox" } : {})
     web = {}
     n8n = local.n8n_secrets
   }
