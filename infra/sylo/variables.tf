@@ -15,13 +15,13 @@ variable "placeholder_image" {
 variable "api_image_tag" {
   description = "Tag de l'image sylo-api dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "8be1b0366b5d"
+  default     = "897ffea1d2a7"
 }
 
 variable "web_image_tag" {
   description = "Tag de l'image sylo-cockpit dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "8be1b0366b5d"
+  default     = "897ffea1d2a7"
 }
 
 # Identifiants non secrets des applications Entra créées à la main (portail).
@@ -85,6 +85,12 @@ variable "transcribe_model" {
 
 variable "sylo_mailbox_enabled" {
   description = "Branche l'API sur la boîte Sylo par Graph (absences du CRA, brouillon de mail du CRA). Prérequis : secret Key Vault sylo-mailbox et scripts/sylo/grant-sylo-api-mailbox.ps1 lancé."
+  type        = bool
+  default     = true
+}
+
+variable "calendar_write_enabled" {
+  description = "Écrit les échéances Sylo dans le calendrier de la boîte Sylo (story 4.7). Prérequis : sylo_mailbox_enabled et le rôle Application Calendars.ReadWrite (scripts/sylo/grant-sylo-api-mailbox.ps1)."
   type        = bool
   default     = false
 }

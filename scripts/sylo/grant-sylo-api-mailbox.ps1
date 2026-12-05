@@ -8,7 +8,8 @@
   au niveau du tenant (NFR-003), donc rien à consentir dans Entra.
     - Application Mail.ReadWrite : création de brouillons (story 4.6). Jamais Mail.Send.
     - Application Calendars.Read : absences pour le CRA (story 4.1).
-  La story 4.7 (écriture dans le calendrier) remplacera Calendars.Read par Calendars.ReadWrite.
+    - Application Calendars.ReadWrite : échéances écrites dans le calendrier Sylo (story 4.7),
+      puis variable Terraform calendar_write_enabled à true.
 
   Ensuite : passer la variable Terraform sylo_mailbox_enabled à true (infra/sylo).
   À lancer une fois par un administrateur Exchange (module ExchangeOnlineManagement, PowerShell 7).
@@ -50,7 +51,7 @@ if (-not (Get-ManagementScope -Identity $ScopeName -ErrorAction SilentlyContinue
 }
 
 # 4. Rôles d'application limités à cette étendue.
-foreach ($role in "Application Mail.ReadWrite", "Application Calendars.Read") {
+foreach ($role in "Application Mail.ReadWrite", "Application Calendars.Read", "Application Calendars.ReadWrite") {
   $name = "sylo-api - $role"
   if (-not (Get-ManagementRoleAssignment -Identity $name -ErrorAction SilentlyContinue)) {
     New-ManagementRoleAssignment -Name $name -Role $role -App $sp.AppId -CustomResourceScope $ScopeName | Out-Null

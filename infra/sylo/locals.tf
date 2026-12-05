@@ -90,6 +90,7 @@ locals {
       # à lancer avant de passer cra_mail_draft_enabled à true. Jamais d'envoi (pas de Mail.Send).
       CALENDAR_SOURCE        = var.sylo_mailbox_enabled ? "graph" : "fake"
       CRA_MAIL_DRAFT_ENABLED = var.sylo_mailbox_enabled ? "true" : "false"
+      CALENDAR_WRITE_ENABLED = var.sylo_mailbox_enabled && var.calendar_write_enabled ? "true" : "false"
     }
     web = {
       COCKPIT_STOCKAGE  = "sylo"
