@@ -15,7 +15,7 @@ variable "placeholder_image" {
 variable "api_image_tag" {
   description = "Tag de l'image sylo-api dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "4a363b5e27a8"
+  default     = "32edca774821"
 }
 
 variable "web_image_tag" {
