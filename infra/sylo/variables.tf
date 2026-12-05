@@ -82,3 +82,9 @@ variable "transcribe_model" {
     capacity = 10
   }
 }
+
+variable "sylo_mailbox_enabled" {
+  description = "Branche l'API sur la boîte Sylo par Graph (absences du CRA, brouillon de mail du CRA). Prérequis : secret Key Vault sylo-mailbox et scripts/sylo/grant-sylo-api-mailbox.ps1 lancé."
+  type        = bool
+  default     = false
+}
