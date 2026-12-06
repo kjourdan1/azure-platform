@@ -74,6 +74,26 @@ resource "azurerm_role_assignment" "n8n_email" {
   principal_type       = "ServicePrincipal"
 }
 
+# Routines du VPS (ADR-039, story 6.9) : l'application Entra sylo-vps-routines (scripts/sylo/create-vps-routines-app.ps1,
+# aucune couche Terraform ne gère les applications Entra) envoie le brief par ACS. Vide : rien n'est créé.
+variable "vps_routines_principal_id" {
+  type        = string
+  default     = ""
+  description = "Identifiant d'objet du principal de service sylo-vps-routines (sortie du script). Vide : pas de droit d'envoi ACS."
+  validation {
+    condition     = var.vps_routines_principal_id == "" || can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.vps_routines_principal_id))
+    error_message = "Un GUID en minuscules, ou vide."
+  }
+}
+
+resource "azurerm_role_assignment" "vps_routines_email" {
+  count                = var.vps_routines_principal_id == "" ? 0 : 1
+  scope                = azapi_resource.communication.id
+  role_definition_name = "Communication and Email Service Owner"
+  principal_id         = var.vps_routines_principal_id
+  principal_type       = "ServicePrincipal"
+}
+
 resource "azurerm_key_vault_secret" "brief_recipient" {
   #checkov:skip=CKV_AZURE_41:Adresse de destination, pas un identifiant : aucune expiration.
   name         = "brief-recipient"
