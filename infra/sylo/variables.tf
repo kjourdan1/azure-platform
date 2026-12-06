@@ -21,7 +21,7 @@ variable "api_image_tag" {
 variable "web_image_tag" {
   description = "Tag de l'image sylo-cockpit dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "6af730705be3"
+  default     = "f5b07f3f3a33"
 }
 
 # Identifiants non secrets des applications Entra créées à la main (portail).
