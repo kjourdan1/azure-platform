@@ -23,20 +23,22 @@ locals {
 
   # Charges applicatives (ADR-010, ADR-027). minReplicas = 0 pour web et api (démarrage à froid
   # accepté, NFR-004) ; n8n garde un réplica permanent (routines déterministes).
+  # 06/12 : api et web ramenés à 0,25 vCPU / 0,5 Gi (pics mesurés : api 270 Mo / 0,07 vCPU, web 340 Mo / 0,2 vCPU).
+  # n8n reste à 0,5 vCPU / 1 Gi : il monte à 930 Mo.
   apps = {
     api = {
       name         = "ca-sylo-api"
       min_replicas = 0
       max_replicas = 2
-      cpu          = 0.5
-      memory       = "1Gi"
+      cpu          = 0.25
+      memory       = "0.5Gi"
     }
     web = {
       name         = "ca-sylo-web"
       min_replicas = 0
       max_replicas = 2
-      cpu          = 0.5
-      memory       = "1Gi"
+      cpu          = 0.25
+      memory       = "0.5Gi"
     }
     n8n = {
       name         = "ca-sylo-n8n"
