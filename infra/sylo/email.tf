@@ -78,7 +78,7 @@ resource "azurerm_role_assignment" "n8n_email" {
 # aucune couche Terraform ne gère les applications Entra) envoie le brief par ACS. Vide : rien n'est créé.
 variable "vps_routines_principal_id" {
   type        = string
-  default     = ""
+  default     = "e9c8c5bb-53dd-413a-804f-46d4262810b8"
   description = "Identifiant d'objet du principal de service sylo-vps-routines (sortie du script). Vide : pas de droit d'envoi ACS."
   validation {
     condition     = var.vps_routines_principal_id == "" || can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.vps_routines_principal_id))
