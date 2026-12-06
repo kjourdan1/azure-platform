@@ -33,7 +33,8 @@ $spId = az ad sp list --filter "appId eq '$appId'" --query "[0].id" -o tsv
 if (-not $spId) { $spId = az ad sp create --id $appId --query id -o tsv }
 
 # 2. Certificat public ajouté (--append : les certificats existants, donc la rotation, restent valables).
-az ad app credential reset --id $appId --cert "@$CertificatePem" --append --output none
+# --only-show-errors : Windows PowerShell 5.1 traiterait l'avertissement d'az (fin de certificat ajustée) comme une erreur.
+az ad app credential reset --id $appId --cert "@$CertificatePem" --append --only-show-errors --output none
 
 # 3. Rôle d'application Integration de sylo-api.
 $api = az ad sp list --filter "appId eq '$ApiAppId'" --query "[0].{id:id, roleId:appRoles[?value=='$RoleValue'] | [0].id}" -o json | ConvertFrom-Json
@@ -41,9 +42,13 @@ if (-not $api.roleId) { throw "Rôle $RoleValue introuvable sur sylo-api" }
 $already = az rest --method GET --url "https://graph.microsoft.com/v1.0/servicePrincipals/$spId/appRoleAssignments" `
   --query "value[?resourceId=='$($api.id)' && appRoleId=='$($api.roleId)'] | length(@)" -o tsv
 if ([int]$already -eq 0) {
-  $body = @{ principalId = $spId; resourceId = $api.id; appRoleId = $api.roleId } | ConvertTo-Json -Compress
-  az rest --method POST --url "https://graph.microsoft.com/v1.0/servicePrincipals/$spId/appRoleAssignments" `
-    --headers "Content-Type=application/json" --body $body --output none
+  # Corps passé par fichier : Windows PowerShell 5.1 retire les guillemets d'un JSON donné en argument.
+  $bodyFile = New-TemporaryFile
+  try {
+    @{ principalId = $spId; resourceId = $api.id; appRoleId = $api.roleId } | ConvertTo-Json -Compress | Set-Content -Path $bodyFile -Encoding ascii
+    az rest --method POST --url "https://graph.microsoft.com/v1.0/servicePrincipals/$spId/appRoleAssignments" `
+      --headers "Content-Type=application/json" --body "@$bodyFile" --output none
+  } finally { Remove-Item $bodyFile -Force -ErrorAction SilentlyContinue }
 }
 
 Write-Host "Application $DisplayName : ROUTINES_CLIENT_ID = $appId"
