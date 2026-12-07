@@ -1,10 +1,8 @@
 data "azurerm_client_config" "current" {}
 
 # --- PostgreSQL Flexible Server : Burstable B1ms, PostgreSQL 16, accès privé (ADR-010).
-# Authentification Entra pour l'API et les jobs. L'unique exception est le rôle PostgreSQL
-# « n8n » à mot de passe (ADR-027) : son mot de passe est généré hors Terraform, stocké dans le
-# Key Vault (n8n-db-password), et il n'a aucun droit sur la base sylo. Le mot de passe du compte
-# administrateur, lui, n'est jamais utilisé par une charge.
+# Authentification Entra pour l'API et les jobs (n8n et son rôle à mot de passe retirés, ADR-039
+# du dépôt sylo). Le mot de passe du compte administrateur n'est jamais utilisé par une charge.
 
 resource "random_password" "pg_admin" {
   length  = 40
@@ -58,17 +56,6 @@ resource "azurerm_postgresql_flexible_server_active_directory_administrator" "ap
 
 resource "azurerm_postgresql_flexible_server_database" "sylo" {
   name      = "sylo"
-  server_id = azurerm_postgresql_flexible_server.sylo.id
-  charset   = "UTF8"
-  collation = "en_US.utf8"
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "azurerm_postgresql_flexible_server_database" "n8n" {
-  name      = "n8n"
   server_id = azurerm_postgresql_flexible_server.sylo.id
   charset   = "UTF8"
   collation = "en_US.utf8"
@@ -228,36 +215,18 @@ resource "azurerm_container_app" "app" {
   }
 
   ingress {
-    # L'interface n8n n'est exposée qu'une fois l'authentification Entra en place (entra_n8n_client_id) :
-    # sinon le premier visiteur pourrait créer le compte propriétaire de n8n.
-    external_enabled = each.key == "n8n" ? var.entra_n8n_client_id != "" : true
+    external_enabled = true
     target_port      = local.images[each.key].port
     transport        = "auto"
 
-    # API : accès limité au VPS (Claude Code, MCP) et à l'intérieur de l'environnement (cockpit,
-    # n8n). Les autres applications restent ouvertes, derrière l'authentification Entra.
+    # API : accès limité au VPS (Claude Code, MCP, routines) et à l'intérieur de l'environnement
+    # (cockpit). Les autres applications restent ouvertes, derrière l'authentification Entra.
     dynamic "ip_security_restriction" {
       for_each = each.key == "api" ? local.api_allowed_cidrs : {}
       content {
         name             = ip_security_restriction.key
         ip_address_range = ip_security_restriction.value
         action           = "Allow"
-      }
-    }
-
-    # n8n : l'authentification Entra intégrée refuse (403) les POST du navigateur dont l'origine
-    # n'est pas autorisée par la politique CORS de l'ingress, même en same-origin (création du
-    # compte propriétaire, connexion). On autorise le domaine n8n et le FQDN par défaut.
-    dynamic "cors" {
-      for_each = each.key == "n8n" ? [1] : []
-      content {
-        allowed_origins = [
-          "https://${var.n8n_hostname}",
-          "https://ca-sylo-n8n.${azurerm_container_app_environment.sylo.default_domain}",
-        ]
-        allowed_methods           = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
-        allowed_headers           = ["*"]
-        allow_credentials_enabled = true
       }
     }
 
@@ -327,44 +296,6 @@ resource "azapi_resource" "web_auth" {
           }
           validation = {
             allowedAudiences = [var.entra_web_client_id, "api://${var.entra_web_client_id}"]
-          }
-        }
-      }
-    }
-  }
-}
-
-# --- Même principe pour l'interface n8n (application Entra sylo-n8n-web, affectation obligatoire).
-# L'authentification intégrée renvoie 403 sur tous les POST authentifiés par cookie vers n8n (création
-# du propriétaire, connexion, sauvegarde) : l'API REST et les webhooks de n8n sont donc exclus. Ils
-# restent protégés par la connexion n8n (compte propriétaire) et par l'authentification des webhooks ;
-# les pages de l'éditeur restent derrière Entra.
-resource "azapi_resource" "n8n_auth" {
-  count = var.entra_n8n_client_id == "" ? 0 : 1
-
-  type      = "Microsoft.App/containerApps/authConfigs@2024-03-01"
-  name      = "current"
-  parent_id = azurerm_container_app.app["n8n"].id
-
-  body = {
-    properties = {
-      platform = {
-        enabled = true
-      }
-      globalValidation = {
-        unauthenticatedClientAction = "RedirectToLoginPage"
-        redirectToProvider          = "azureactivedirectory"
-        excludedPaths               = ["/rest/*", "/api/v1/*", "/webhook/*", "/webhook-test/*", "/webhook-waiting/*"]
-      }
-      identityProviders = {
-        azureActiveDirectory = {
-          enabled = true
-          registration = {
-            clientId     = var.entra_n8n_client_id
-            openIdIssuer = "https://login.microsoftonline.com/${data.azurerm_client_config.current.tenant_id}/v2.0"
-          }
-          validation = {
-            allowedAudiences = [var.entra_n8n_client_id, "api://${var.entra_n8n_client_id}"]
           }
         }
       }

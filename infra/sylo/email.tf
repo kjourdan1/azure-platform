@@ -1,6 +1,6 @@
-# --- Brief du matin (ADR-034 du dépôt sylo) : n8n envoie chaque jour à 8 h un seul mail à Killian.
+# --- Brief du matin (ADR-034 du dépôt sylo) : la routine du VPS envoie chaque jour à 8 h un seul mail à Killian.
 # Azure Communication Services, domaine géré par Azure (expéditeur DoNotReply@<id>.azurecomm.net) : aucun
-# enregistrement DNS à poser chez le registrar. n8n s'authentifie avec son identité managée, sans clé.
+# enregistrement DNS à poser chez le registrar. Le VPS s'authentifie avec l'application sylo-vps-routines, sans clé.
 # Le destinataire est l'adresse des alertes de budget (secret GitHub BUDGET_ALERT_EMAIL), recopiée dans le
 # Key Vault : elle n'apparaît jamais dans ce dépôt public.
 
@@ -26,7 +26,7 @@ resource "azurerm_email_communication_service_domain" "azure_managed" {
 
 # Ressource ACS en azapi : le provider azurerm lit les clés d'accès (listKeys) à chaque plan, ce que
 # l'identité de plan des PR (lecture seule) n'a pas le droit de faire. azapi ne lit que la ressource.
-# n8n n'utilise aucune clé (identité managée). Le domaine est lié dans le corps (linkedDomains).
+# Aucune clé n'est utilisée (Entra). Le domaine est lié dans le corps (linkedDomains).
 resource "azapi_resource" "communication" {
   type      = "Microsoft.Communication/communicationServices@2023-04-01"
   name      = "acs-azpl-sylo-prd-001"
@@ -64,14 +64,6 @@ removed {
   lifecycle {
     destroy = false
   }
-}
-
-# Rôle intégré minimal documenté pour l'envoi de mail par Entra ID.
-resource "azurerm_role_assignment" "n8n_email" {
-  scope                = azapi_resource.communication.id
-  role_definition_name = "Communication and Email Service Owner"
-  principal_id         = local.lz.workload_identities.n8n.principal_id
-  principal_type       = "ServicePrincipal"
 }
 
 # Routines du VPS (ADR-039, story 6.9) : l'application Entra sylo-vps-routines (scripts/sylo/create-vps-routines-app.ps1,
