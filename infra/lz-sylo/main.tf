@@ -183,7 +183,7 @@ resource "azurerm_container_registry" "sylo" {
   }
 }
 
-# --- Identités managées : une par charge (api, web, n8n).
+# --- Identités managées : une par charge (api, web ; n8n retiré le 07/12, ADR-039 du dépôt sylo).
 
 resource "azurerm_user_assigned_identity" "workload" {
   for_each = local.workloads
@@ -203,9 +203,9 @@ resource "azurerm_role_assignment" "acr_pull" {
   principal_type       = "ServicePrincipal"
 }
 
-# Secrets en lecture seule : api (webhook Teams, futures clés Qonto) et n8n (mot de passe de sa base).
+# Secrets en lecture seule : api (webhook Teams, clés Qonto).
 resource "azurerm_role_assignment" "kv_secrets_user" {
-  for_each = toset(["api", "n8n"])
+  for_each = toset(["api"])
 
   scope                = azurerm_key_vault.sylo.id
   role_definition_name = "Key Vault Secrets User"
