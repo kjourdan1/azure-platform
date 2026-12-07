@@ -46,7 +46,7 @@ output "container_registry" {
 }
 
 output "workload_identities" {
-  description = "Identités managées des charges, par clé (api, web, n8n)."
+  description = "Identités managées des charges, par clé (api, web)."
   value = {
     for k, v in azurerm_user_assigned_identity.workload : k => {
       id           = v.id

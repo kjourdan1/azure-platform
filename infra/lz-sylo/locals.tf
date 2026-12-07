@@ -25,5 +25,5 @@ locals {
   }
 
   # Une identité managée par charge : droits minimaux (ADR-010, aucun secret dans le code).
-  workloads = toset(["api", "web", "n8n"])
+  workloads = toset(["api", "web"])
 }
