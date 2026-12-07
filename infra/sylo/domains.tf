@@ -123,3 +123,20 @@ locals {
     aca = var.aca_subnet_cidr
   }
 }
+
+# --- Retrait de n8n (07/12), étape 1 sur 2 : le certificat géré de n8n.sylo.sh reste le temps que
+# l'apply supprime l'application et son domaine personnalisé. Sinon Terraform supprime d'abord le
+# certificat, qu'Azure refuse tant que le domaine l'utilise (400 CertificateInUse). Étape 2 : retirer
+# ce bloc et le « moved » ci-dessous.
+resource "azurerm_container_app_environment_managed_certificate" "n8n_retired" {
+  name                         = "mc-n8n"
+  container_app_environment_id = azurerm_container_app_environment.sylo.id
+  subject_name                 = "n8n.sylo.sh"
+  domain_control_validation    = "CNAME"
+  tags                         = local.tags
+}
+
+moved {
+  from = azurerm_container_app_environment_managed_certificate.domain["n8n"]
+  to   = azurerm_container_app_environment_managed_certificate.n8n_retired
+}
