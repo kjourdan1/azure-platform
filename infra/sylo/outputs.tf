@@ -7,7 +7,7 @@ output "container_app_environment" {
 }
 
 output "applications" {
-  description = "FQDN d'entrée de chaque application, par clé (api, web, n8n)."
+  description = "FQDN d'entrée de chaque application, par clé (api, web)."
   value = {
     for k, v in azurerm_container_app.app : k => v.ingress[0].fqdn
   }

@@ -42,21 +42,8 @@ variable "entra_web_client_id" {
   type        = string
   default     = "54cee335-ec73-4817-957a-c25ab1b1d6b3"
 }
-# n8n (ADR-027) : image publique épinglée, pas construite par la CI. Vide : image de démarrage.
-variable "n8n_image_tag" {
-  description = "Tag de l'image docker.n8n.io/n8nio/n8n (vide : image de démarrage, n8n non déployé)."
-  type        = string
-  default     = "2.49.7"
-}
-
-variable "entra_n8n_client_id" {
-  description = "Client ID de l'application Entra sylo-n8n-web (authentification intégrée de l'interface n8n). Vide : l'interface n8n reste interne à l'environnement (pas d'ingress externe)."
-  type        = string
-  default     = "f48be47c-5caf-4c1c-9abd-dac41cd88960"
-}
-
 variable "small_model" {
-  description = "Petit modèle des routines n8n : nom, version épinglée et capacité (milliers de tokens par minute)."
+  description = "Petit modèle de l'API (extraction des mémos vocaux) : nom, version épinglée et capacité (milliers de tokens par minute)."
   type = object({
     name     = string
     version  = string
