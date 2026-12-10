@@ -81,7 +81,7 @@ Rien de ce qui suit n'a pu être testé hors cluster.
 1. `kubectl get pods,httproute,securitypolicy,backendtrafficpolicy -n ai-gateway` : pods
    `Running`, policies `Accepted`.
 2. `kubectl get externalsecret -n ai-gateway` : `SecretSynced`.
-3. Navigation privée sur `https://ai.lab.killianjourdan.com` : redirection vers la connexion
+3. Navigation privée sur `https://ai.demo.sylo.sh` : redirection vers la connexion
    Microsoft ; un compte non assigné est refusé.
 4. Console : coûts affichés (Workload Identity de `cost-api`), réponse du modèle en streaming
    avec tokens et coût (Workload Identity de `chat-api`).

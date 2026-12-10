@@ -23,9 +23,9 @@ dans son propre resource group, créé et détruit à la demande ; ces ressource
   sans approbation, donc elle ne peut rien faire d'autre. Pas de suppression de resource
   group : le réseau, le coffre et le registre sont hors de portée par construction.
 - **Port 80 ouvert vers l'ingress** : redirection HTTPS et challenge ACME HTTP-01.
-- **Sous-zone Azure DNS `lab.killianjourdan.com`** (≈ 0,50 €/mois) plutôt que l'API IONOS :
-  une clé API IONOS donne accès à tout le compte et devrait être stockée. Seul l'hôte `lab`
-  est délégué ; le portfolio reste chez IONOS. Zone permanente (`prevent_destroy`) : la
+- **Sous-zone Azure DNS `demo.sylo.sh`** (≈ 0,50 €/mois) plutôt que l'API OVH :
+  une clé API OVH donne accès à tout le compte et devrait être stockée. Seul l'hôte `demo`
+  est délégué ; sylo.sh (vitrine) reste chez OVH. Zone permanente (`prevent_destroy`) : la
   recréer changerait ses serveurs de noms et casserait la délégation.
 - **Identités des contrôleurs** (`workload-identities.tf`), permanentes avec leurs rôles :
   `external-dns` en *DNS Zone Contributor* sur la seule sous-zone, `external-secrets` en
@@ -51,8 +51,8 @@ Puis copier `terraform output -raw lab_client_id` dans le secret `AZURE_CLIENT_I
 l'environnement GitHub `lab` (branche `main` uniquement, sans reviewer).
 
 Délégation DNS, une seule fois après le premier apply :
-1. `az network dns zone show -g rg-azpl-aks-shared-prd-frc-001 -n lab.killianjourdan.com --query nameServers -o tsv`
+1. `az network dns zone show -g rg-azpl-aks-shared-prd-frc-001 -n demo.sylo.sh --query nameServers -o tsv`
    (ou `terraform output dns_zone_name_servers`).
-2. Chez IONOS, dans la zone `killianjourdan.com`, créer 4 enregistrements **NS** d'hôte
-   `lab`, un par serveur (sans le point final).
-3. Vérifier : `dig +short NS lab.killianjourdan.com` renvoie les 4 serveurs `azure-dns`.
+2. Chez OVH, dans la zone `sylo.sh`, créer 4 enregistrements **NS** d'hôte
+   `demo`, un par serveur (sans le point final).
+3. Vérifier : `dig +short NS demo.sylo.sh` renvoie les 4 serveurs `azure-dns`.

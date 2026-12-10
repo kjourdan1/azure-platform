@@ -23,7 +23,7 @@ Mode de travail : chaque PR porte des explications pédagogiques et ajoute une s
 Depuis un cluster inexistant, `lab-up` (une approbation) aboutit sans autre action à :
 
 1. Flux réinstalle toute la plateforme puis l'appli depuis `main`.
-2. `https://store.lab.killianjourdan.com` sert la boutique avec un certificat Let's Encrypt
+2. `https://store.demo.sylo.sh` sert la boutique avec un certificat Let's Encrypt
    valide ; Grafana est exposé sur son propre sous-domaine, `store-admin` reste interne
    (`kubectl port-forward`).
 3. Les mots de passe (RabbitMQ, DocumentDB, Grafana) viennent de Key Vault via External
@@ -47,7 +47,7 @@ importées dans l'ACR, sauvegarde des données de la boutique (éphémères par 
 
 Anti-objectifs (échec même si « ça marche ») :
 - un secret, un client ID ou un ID de tenant committé, ou un secret stocké côté GitHub ;
-- une étape manuelle après `lab-up` (hors délégation NS unique chez IONOS) ;
+- une étape manuelle après `lab-up` (hors délégation NS unique chez OVH) ;
 - une ressource à coût fixe qui survit à `lab-down` au-delà de la zone DNS ;
 - des exceptions de sécurité non justifiées dans le code (même règle que les
   `#checkov:skip` actuels).
@@ -62,7 +62,7 @@ Anti-objectifs (échec même si « ça marche ») :
 - **Dépôt public** : identifiants masqués en CI, rien d'identifiant dans Git.
 - **Identité** : tout passe par OIDC / Workload Identity ; le plan est en lecture seule ;
   l'apply exige l'environnement `prd` approuvé.
-- **Domaine** : `killianjourdan.com` est chez IONOS (portfolio). Seul `lab` est délégué.
+- **Domaine** : `sylo.sh` est chez OVH. Seul `demo` est délégué (le portfolio `killianjourdan.com` reste chez IONOS).
 
 ## Approches considérées (installation du GitOps)
 
@@ -79,8 +79,8 @@ HelmRelease), transférable tel quel. Argo CD figure dans les alternatives écar
 
 - Appli hébergée : AKS Store Demo, posture équipe plateforme.
 - GitOps : approche A.
-- DNS : sous-zone **Azure DNS `lab.killianjourdan.com`** (≈ 0,50 €/mois), déléguée par 4
-  enregistrements NS chez IONOS. Écartés : webhook external-dns IONOS (clé API donnant
+- DNS : sous-zone **Azure DNS `demo.sylo.sh`** (≈ 0,50 €/mois), déléguée par 4
+  enregistrements NS chez OVH. Écartés : webhook external-dns OVH (clé API donnant
   accès à tout le compte, dont `sylo.sh`), IP statique + A manuel (plus cher, manuel).
 - Mode de travail : PR expliquées, relues par l'auteur.
 - Gateway API (Envoy Gateway), chart maison `charts/aks-store`, `store-admin` non exposé.
@@ -91,7 +91,7 @@ HelmRelease), transférable tel quel. Argo CD figure dans les alternatives écar
 
 ```
 infra/landing-zone  + provider Microsoft.KubernetesConfiguration (extension Flux)
-infra/lz-aks        + zone DNS lab.killianjourdan.com
+infra/lz-aks        + zone DNS demo.sylo.sh
                     + identités managées (external-secrets, external-dns) et leurs rôles
 infra/aks           + nœud D4as_v7, add-on KEDA
                     + extension Flux + configuration Flux (3 Kustomizations ordonnées)
@@ -129,8 +129,8 @@ charts/aks-store/   chart Helm de la plateforme pour la boutique
 - `landing-zone` : ajouter `Microsoft.KubernetesConfiguration` aux resource providers de
   `lz_aks` (requis par l'extension Flux).
 - `lz-aks` :
-  - `azurerm_dns_zone` `lab.killianjourdan.com` ; output des name servers (à reporter une
-    fois chez IONOS).
+  - `azurerm_dns_zone` `demo.sylo.sh` ; output des name servers (à reporter une
+    fois chez OVH).
   - identité `external-dns` : rôle **DNS Zone Contributor** limité à cette zone.
   - identité `external-secrets` : rôle **Key Vault Secrets Officer** sur le coffre
     (lecture + création, voir ci-dessous).
@@ -203,7 +203,7 @@ Déployé par une HelmRelease dans `gitops/apps/store`, avec les `ExternalSecret
 
 ### Exposition
 
-- `store.lab.killianjourdan.com` et `grafana.lab.killianjourdan.com` (mot de passe admin
+- `store.demo.sylo.sh` et `grafana.demo.sylo.sh` (mot de passe admin
   Grafana venant de Key Vault).
 - `store-admin` n'a aucune authentification upstream : **non exposé** (décision de
   l'auteur), accès par `kubectl port-forward`. Exposition derrière oauth2-proxy + Entra ID

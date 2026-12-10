@@ -27,7 +27,7 @@ Ce plan détaille **PR 1 (Socle)**. La PR 1 est livrée en deux temps : **1a** (
 2. **`lab-up` après `lab-down`** : le state de `infra/aks` contient l'extension, la config Flux et les credentials fédérés d'un cluster supprimé. Attendu : le plan recrée le tout, sans erreur ni « already exists ». → vérification post-merge 4.
 3. **Kustomization mal ordonnée** : `infra-configs` démarre avant que les CRD de `infra-controllers` existent. Attendu : `depends_on` + `wait = true` rendent l'ordre déterministe. → Task 3 step 3.
 4. **Variable de substitution manquante** : un `${VAR}` dans `gitops/` absent de la map Terraform est remplacé silencieusement par une chaîne vide. Attendu : la CI échoue. → Task 4 steps 1-2.
-5. **Délégation NS non faite** : la zone existe mais IONOS ne délègue pas. Attendu : procédure et commande de vérification `dig NS lab.killianjourdan.com` dans le README de `lz-aks`. → Task 2 step 5.
+5. **Délégation NS non faite** : la zone existe mais OVH ne délègue pas. Attendu : procédure et commande de vérification `dig NS demo.sylo.sh` dans le README de `lz-aks`. → Task 2 step 5.
 
 ---
 
@@ -59,11 +59,11 @@ Ce plan détaille **PR 1 (Socle)**. La PR 1 est livrée en deux temps : **1a** (
   - `workload_identities` : `map(object({ id = string, client_id = string }))`, clés `external_secrets`, `external_dns` — `sensitive = true`
   - `subscription_id` : `string`, `sensitive = true`
 
-- [ ] **Step 1:** Variable `dns_zone_name` (string, défaut `"lab.killianjourdan.com"`, description : sous-zone déléguée depuis IONOS).
-- [ ] **Step 2:** `dns.tf` : `azurerm_dns_zone.lab` dans `azurerm_resource_group.shared`, `lifecycle { prevent_destroy = true }` (les NS changeraient et casseraient la délégation chez IONOS). Commentaire : pourquoi Azure DNS plutôt que l'API IONOS (clé API à portée compte entier).
+- [ ] **Step 1:** Variable `dns_zone_name` (string, défaut `"demo.sylo.sh"`, description : sous-zone déléguée depuis OVH).
+- [ ] **Step 2:** `dns.tf` : `azurerm_dns_zone.lab` dans `azurerm_resource_group.shared`, `lifecycle { prevent_destroy = true }` (les NS changeraient et casseraient la délégation chez OVH). Commentaire : pourquoi Azure DNS plutôt que l'API OVH (clé API à portée compte entier).
 - [ ] **Step 3:** `workload-identities.tf` : une map locale qui associe à chaque clé son rôle et son scope (`external_secrets` → « Key Vault Secrets Officer » sur le coffre, `external_dns` → « DNS Zone Contributor » sur la zone) ; `azurerm_user_assigned_identity` en `for_each` (nom `id-azpl-${replace(key, "_", "-")}-${local.suffix}`), `azurerm_role_assignment` en `for_each`. Commentaires : Secrets Officer car ESO crée les mots de passe absents (PushSecret, spec § prérequis) ; pas de credential fédéré ici car l'émetteur OIDC change à chaque cluster.
 - [ ] **Step 4:** Outputs listés dans Interfaces.
-- [ ] **Step 5:** README `lz-aks` : section DNS (délégation : les 4 NS de `az network dns zone show -g <rg> -n lab.killianjourdan.com --query nameServers` à créer chez IONOS sur l'hôte `lab` ; vérification `dig +short NS lab.killianjourdan.com`), section identités.
+- [ ] **Step 5:** README `lz-aks` : section DNS (délégation : les 4 NS de `az network dns zone show -g <rg> -n demo.sylo.sh --query nameServers` à créer chez OVH sur l'hôte `demo` ; vérification `dig +short NS demo.sylo.sh`), section identités.
 - [ ] **Step 6:** Vérifier.
   Run : `cd infra/lz-aks && terraform fmt -check && terraform init -backend=false >/dev/null && terraform validate && tflint --init --config ../../.tflint.hcl >/dev/null && tflint --config ../../.tflint.hcl`
   Attendu : valide, tflint sans sortie.
@@ -124,8 +124,8 @@ Ce plan détaille **PR 1 (Socle)**. La PR 1 est livrée en deux temps : **1a** (
 ### Vérification post-merge (par l'auteur, guidée dans la PR)
 
 1. Merge → apply `landing-zone`, `platform`, `lz-aks` (approbation `prd`).
-2. Délégation NS chez IONOS ; `dig +short NS lab.killianjourdan.com` renvoie les 4 serveurs Azure.
-3. `lab-up` → `kubectl get kustomizations -n flux-system` : trois `Ready=True` ; `kubectl get cm cluster-info -n flux-system -o jsonpath='{.data.dnsZone}'` → `lab.killianjourdan.com`.
+2. Délégation NS chez OVH ; `dig +short NS demo.sylo.sh` renvoie les 4 serveurs Azure.
+3. `lab-up` → `kubectl get kustomizations -n flux-system` : trois `Ready=True` ; `kubectl get cm cluster-info -n flux-system -o jsonpath='{.data.dnsZone}'` → `demo.sylo.sh`.
 4. Après un `lab-down`, second `lab-up` : apply sans erreur (Review Focus 2).
 
 ---
