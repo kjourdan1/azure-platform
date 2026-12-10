@@ -8,13 +8,13 @@ resources:
   - routes.yaml
   - access.yaml
   - network-policies.yaml
-# Images publiées par build-images depuis main (commit 1aa499cb2fcc), épinglées par digest :
+# Images publiées par build-images depuis main (commit 42296ee95f3c), épinglées par digest :
 # un tag peut être réécrit dans le registre, un digest non. Mise à jour : une PR qui change
 # ces trois valeurs, avec le résumé du run build-images comme preuve.
 images:
   - name: acrazpllabprdfrc001.azurecr.io/ai-gateway/web
-    digest: sha256:b754a5790792cf8a9f9705feefff6b7b7d2eda4c34e68f34e8c815c76a4ca954
+    digest: sha256:89b3aec39d9b600ea332285db065c516216250d976a0c3a29505d81fbde8b3cd
   - name: acrazpllabprdfrc001.azurecr.io/ai-gateway/cost-api
-    digest: sha256:814d2a733b6bcaad2a4acc9f9d04231910b472a8b31081b3e5e8da99babed207
+    digest: sha256:8671fc2bb97ed78a4b9fde07b30d09fa6624cbd5cd5035e13bbd1876dacaade2
   - name: acrazpllabprdfrc001.azurecr.io/ai-gateway/chat-api
-    digest: sha256:49f9b38f906c323eaea1ef0bcf6460688de1e8367c8dd2f96507168978fa66b4
+    digest: sha256:7840c14abaff91222c28b5b79e694279d7a091761f516d6e2a284f3e19e42bb7
