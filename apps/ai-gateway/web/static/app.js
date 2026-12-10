@@ -125,11 +125,11 @@ async function loadBilled() {
     ? `Données jusqu'au ${dayLabel(billed.data_through, { day: "numeric", month: "long" })}`
     : "Pas encore de données ce mois";
 
-  const names = billed.subscriptions.map((s) => s.name);
+  const names = billed.groups.map((s) => s.name);
   $("chart-legend").replaceChildren(...names.map((name, i) =>
     el("li", {}, el("i", { style: { background: seriesColor(i) } }), name)));
 
-  fillShareTable("subs-table", billed.subscriptions, (row, i) =>
+  fillShareTable("groups-table", billed.groups, (row, i) =>
     el("td", {}, el("i", { class: "swatch", style: { background: seriesColor(i) } }), row.name));
   fillShareTable("services-table", billed.services, (row) => el("td", {}, row.name));
   drawChart();
@@ -151,7 +151,7 @@ function fillShareTable(id, rows, firstCell) {
     )));
 }
 
-// ---------- Graphique : barres empilées par subscription, SVG à la main ----------
+// ---------- Graphique : barres empilées par groupe de ressources, SVG à la main ----------
 
 const SVG = "http://www.w3.org/2000/svg";
 const svg = (tag, attrs = {}) => {
@@ -172,9 +172,9 @@ function drawChart() {
   const width = box.clientWidth;
   const height = box.clientHeight;
   const margin = { top: 8, right: 0, bottom: 22, left: 52 };
-  const names = billed.subscriptions.map((s) => s.name);
+  const names = billed.groups.map((s) => s.name);
   const days = billed.daily;
-  const totals = days.map((d) => names.reduce((sum, n) => sum + (d.by_subscription[n] || 0), 0));
+  const totals = days.map((d) => names.reduce((sum, n) => sum + (d.by_group[n] || 0), 0));
   const yMax = niceMax(Math.max(...totals));
   const plotW = width - margin.left - margin.right;
   const plotH = height - margin.top - margin.bottom;
@@ -196,7 +196,7 @@ function drawChart() {
     const x = margin.left + i * step + (step - barW) / 2;
     let base = 0;
     names.forEach((name, s) => {
-      const value = day.by_subscription[name] || 0;
+      const value = day.by_group[name] || 0;
       if (value <= 0) return;
       group.append(svg("rect", {
         x, width: barW, y: y(base + value), height: Math.max(1, y(base) - y(base + value)), fill: seriesColor(s),
@@ -226,8 +226,8 @@ function showTooltip(event, day, names, total) {
   const tip = $("tooltip");
   tip.replaceChildren(
     el("div", { class: "tt-head" }, dayLabel(day.date, { weekday: "short", day: "numeric", month: "long" })),
-    ...names.filter((n) => day.by_subscription[n] > 0).map((n) =>
-      el("div", { class: "tt-row" }, el("span", {}, n), el("span", {}, eur(day.by_subscription[n])))),
+    ...names.filter((n) => day.by_group[n] > 0).map((n) =>
+      el("div", { class: "tt-row" }, el("span", {}, n), el("span", {}, eur(day.by_group[n])))),
     el("div", { class: "tt-row" }, el("b", {}, "Total"), el("b", {}, eur(total))),
   );
   tip.hidden = false;
