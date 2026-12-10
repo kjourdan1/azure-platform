@@ -28,7 +28,7 @@ resource "azurerm_federated_identity_credential" "lab" {
 resource "azurerm_role_definition" "lab_teardown" {
   name        = "${local.project}-lab-teardown"
   scope       = data.azurerm_subscription.lz_aks.id
-  description = "Lecture et suppression des clusters AKS (lab-down)."
+  description = "Lecture et suppression des clusters AKS et des instances APIM du lab (lab-down)."
 
   permissions {
     actions = [
@@ -38,6 +38,12 @@ resource "azurerm_role_definition" "lab_teardown" {
       # Suivi de l'opération asynchrone de suppression par az aks delete.
       "Microsoft.ContainerService/locations/operations/read",
       "Microsoft.ContainerService/locations/operationresults/read",
+      # APIM Developer du lab (infra/aks/apim.tf) : supprimé puis purgé, sinon la suppression
+      # réversible (48 h) bloque son nom au lab-up suivant. Actions exigées par la doc
+      # « API Management soft-delete » ; lecture seule sur le reste (aucun secret par un read).
+      "Microsoft.ApiManagement/*/read",
+      "Microsoft.ApiManagement/service/delete",
+      "Microsoft.ApiManagement/locations/deletedservices/delete",
     ]
   }
 

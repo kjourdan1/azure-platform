@@ -39,9 +39,11 @@ spec:
             - name: http
               containerPort: 8000
           env:
-            # Mêmes valeurs que le workflow ai-smoke, qui les prouve de bout en bout.
+            # Foundry via APIM (API foundry, infra/aks/apim.tf) : jeton vérifié, plafond de
+            # tokens par minute, puis Foundry. Appel direct, pour comparer :
+            # https://aif-azpl-sylo-prd-frc-001.openai.azure.com (workflow ai-smoke).
             - name: FOUNDRY_ENDPOINT
-              value: https://aif-azpl-sylo-prd-frc-001.openai.azure.com
+              value: ${APIM_GATEWAY_URL}/foundry
             - name: FOUNDRY_DEPLOYMENT
               value: gpt-5.4-mini
             - name: COST_API_URL
