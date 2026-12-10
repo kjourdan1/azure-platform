@@ -1,6 +1,6 @@
-# nginx-unprivileged 1.30 (branche stable ; 1.28 n'est plus reconstruite), épinglé par
-# digest. UID 101, port 8080.
-FROM nginxinc/nginx-unprivileged:1.30-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# nginx-unprivileged 1.31.7 (branche mainline : le correctif 1.30.7 de la branche stable n'est pas
+# encore publié), épinglé par digest. UID 101, port 8080. Repasser sur la stable quand 1.30.7 sort.
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 # Correctifs Alpine publiés après la construction de l'image de base : sans eux, le scan
 # Trivy de la CI bloque la publication.
 USER root
