@@ -1,3 +1,4 @@
+# Noms globalement uniques : les anciens coffre (kv-azpl-aks-…) et registre (acrazplaksprdfrc001) existent encore dans l'ancien tenant, d'où le préfixe « lab ».
 locals {
   project     = "azpl"
   region_code = "frc"
