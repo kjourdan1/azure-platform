@@ -10,11 +10,11 @@ locals {
   #   lz_web   = { alias_name = "azpl-lz-web",   management_group = "online" }
   subscriptions = {
     # Subscription de l'application Sylo, créée à la main dans le portail (compte MCA Individual,
-    # pas de création par alias). Budget propre de 75 €/mois (ADR-027).
+    # pas de création par alias). Budget de 100 €/mois pour la prod ET le lab IA (décision de Killian, 10/12/2026).
     lz_sylo = {
       alias_name       = "azpl-lz-sylo"
       management_group = "online"
-      budget_amount    = 75
+      budget_amount    = 100
     }
   }
 
