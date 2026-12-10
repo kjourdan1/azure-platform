@@ -37,7 +37,7 @@ du dépôt, puis le retire.
 2. Accès juste à temps :
    ```bash
    P=<object ID de l'opérateur>
-   KV=$(az keyvault show -n kv-azpl-aks-prd-frc-001 --query id -o tsv)
+   KV=$(az keyvault show -n kv-azpl-lab-prd-frc-001 --query id -o tsv)
    az role assignment create --assignee-object-id "$P" --assignee-principal-type User \
      --role "Key Vault Secrets Officer" --scope "$KV" --query id -o tsv
    ```
@@ -49,7 +49,7 @@ du dépôt, puis le retire.
    ```
 4. Dépôt (la policy exige `contentType` et une expiration) :
    ```bash
-   az keyvault secret set --vault-name kv-azpl-aks-prd-frc-001 \
+   az keyvault secret set --vault-name kv-azpl-lab-prd-frc-001 \
      --name ai-gateway-oidc-client-secret --content-type text/plain \
      --expires "$(date -u -d '+85 days' +%Y-%m-%dT%H:%M:%SZ)" --value "$S" --query id -o tsv
    unset S
