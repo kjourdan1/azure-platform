@@ -213,6 +213,20 @@ resource "azurerm_role_assignment" "kv_secrets_user" {
   principal_type       = "ServicePrincipal"
 }
 
+# Coûts Azure du tenant dans le cockpit (ADR-043 du dépôt sylo) : l'API lit Cost Management (query, forecast,
+# budgets) de toutes les subscriptions. Posé sur le Tenant Root Group pour couvrir une subscription ajoutée plus
+# tard (lab) ; les requêtes restent par subscription (pas de management group en contrat MCA). Lecture seule.
+data "azurerm_management_group" "root" {
+  name = data.azurerm_client_config.current.tenant_id
+}
+
+resource "azurerm_role_assignment" "api_cost_reader" {
+  scope                = data.azurerm_management_group.root.id
+  role_definition_name = "Cost Management Reader"
+  principal_id         = azurerm_user_assigned_identity.workload["api"].principal_id
+  principal_type       = "ServicePrincipal"
+}
+
 # Écriture des secrets par Terraform : l'identité qui applique cette stack (et la stack sylo) peut
 # créer des secrets dans le Key Vault (RBAC). Les charges, elles, ne lisent que leurs secrets.
 resource "azurerm_role_assignment" "kv_secrets_officer_apply" {
