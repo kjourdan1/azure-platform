@@ -33,9 +33,9 @@ jobs:
       # Le resource group vide reste : gratuit, et hors des droits de l'identité.
       - name: supprimer les clusters
         run: |
-          sub=$(az account list --query "[?name=='azpl-lz-aks'].id | [0]" -o tsv)
+          sub=$(az account list --query "[?name=='azpl-lz-sylo'].id | [0]" -o tsv)
           if [ -z "$sub" ]; then
-            echo "::error::subscription azpl-lz-aks not visible to the lab identity"
+            echo "::error::subscription azpl-lz-sylo not visible to the lab identity"
             exit 1
           fi
           echo "::add-mask::$sub"

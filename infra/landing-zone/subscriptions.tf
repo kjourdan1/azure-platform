@@ -2,24 +2,13 @@ locals {
   # Subscriptions existantes, gérées par leur ID retrouvé par leur nom. Pour en créer
   # une nouvelle : réintroduire temporairement la ressource subscription_alias (commit
   # e61e625), puis la retirer du state par un bloc removed une fois la création faite.
-  # Subscriptions du lab IA (platform, lz_aks) recréées dans le tenant Sylo, à la main dans le
-  # portail (compte MCA Individual, pas de création par alias), comme azpl-lz-sylo. La
-  # subscription lz_web reste à remettre le moment venu :
+  # Vide dans le tenant Sylo : aucune subscription vendue n'y existe encore (la subscription
+  # du state est gérée par le bootstrap). Entrées d'origine à remettre au fur et à mesure de
+  # la migration, une fois la subscription créée avec le nom indiqué :
+  #   platform = { alias_name = "azpl-platform", management_group = "platform" }
+  #   lz_aks   = { alias_name = "azpl-lz-aks",   management_group = "online" } # ingress public : pas corp
   #   lz_web   = { alias_name = "azpl-lz-web",   management_group = "online" }
   subscriptions = {
-    # Hub du lab : Log Analytics central plafonné et VNet hub. Quasi gratuit, budget bas.
-    platform = {
-      alias_name       = "azpl-platform"
-      management_group = "platform"
-      budget_amount    = 10
-    }
-    # Lab IA : AKS éphémère (lab-up / lab-down), ACR, Key Vault, Foundry, APIM Developer.
-    # Ingress public : management group online, pas corp.
-    lz_aks = {
-      alias_name       = "azpl-lz-aks"
-      management_group = "online"
-      budget_amount    = 20
-    }
     # Subscription de l'application Sylo, créée à la main dans le portail (compte MCA Individual,
     # pas de création par alias). Budget propre de 75 €/mois (ADR-027).
     lz_sylo = {
