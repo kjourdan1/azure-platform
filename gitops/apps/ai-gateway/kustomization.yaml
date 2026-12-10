@@ -12,9 +12,9 @@ resources:
 # un tag peut être réécrit dans le registre, un digest non. Mise à jour : une PR qui change
 # ces trois valeurs, avec le résumé du run build-images comme preuve.
 images:
-  - name: acrazplaksprdfrc001.azurecr.io/ai-gateway/web
+  - name: acrazpllabprdfrc001.azurecr.io/ai-gateway/web
     digest: sha256:fb40a8b86070ebb77a563ebf1fac8ab0de16106d4393715117387651f576667f
-  - name: acrazplaksprdfrc001.azurecr.io/ai-gateway/cost-api
+  - name: acrazpllabprdfrc001.azurecr.io/ai-gateway/cost-api
     digest: sha256:07fdd91ce04485a15e3ed5d15e5feabe609321b1139883bb02f4ae17efada8d3
-  - name: acrazplaksprdfrc001.azurecr.io/ai-gateway/chat-api
+  - name: acrazpllabprdfrc001.azurecr.io/ai-gateway/chat-api
     digest: sha256:e5ed3ee6908ba29e8665c13dfd6c9814b834bee40f0a440eb59f965a9b8c0c20

@@ -11,7 +11,7 @@ resource "azurerm_container_registry" "aks" {
   #checkov:skip=CKV2_AZURE_1:Chiffrement CMK : Premium uniquement
   #checkov:skip=CKV_AZURE_164:Content trust (images signées) : Premium uniquement
   #checkov:skip=CKV_AZURE_163:Scan via Defender for Containers (payant) ; scan Trivy prévu en CI
-  name                   = "acr${local.project}aks${replace(local.suffix, "-", "")}"
+  name                   = "acr${local.project}lab${replace(local.suffix, "-", "")}"
   resource_group_name    = azurerm_resource_group.shared.name
   location               = azurerm_resource_group.shared.location
   sku                    = "Basic"
