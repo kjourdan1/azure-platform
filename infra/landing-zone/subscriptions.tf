@@ -10,11 +10,11 @@ locals {
   #   lz_web   = { alias_name = "azpl-lz-web",   management_group = "online" }
   subscriptions = {
     # Subscription de l'application Sylo, créée à la main dans le portail (compte MCA Individual,
-    # pas de création par alias). Budget propre de 75 €/mois (ADR-027).
+    # pas de création par alias). Budget de 100 €/mois pour la prod ET le lab IA (décision de Killian, 10/12/2026).
     lz_sylo = {
       alias_name       = "azpl-lz-sylo"
       management_group = "online"
-      budget_amount    = 75
+      budget_amount    = 100
     }
   }
 
@@ -47,7 +47,7 @@ locals {
     "Microsoft.Web"                     = []
   }
 
-  # Par subscription : alertes à 10, 25 et 50 € (20/50/100 % de 50 €), plus la prévision.
+  # Par subscription : alertes à 20, 50 et 100 % du budget de la subscription, plus la prévision.
   budget_notifications = {
     actual-20    = { threshold = 20, type = "Actual" }
     actual-50    = { threshold = 50, type = "Actual" }
