@@ -10,9 +10,9 @@ Couche permanente dans la subscription `azpl-lz-sylo` (le lab y vit, voir `infra
 
 | Ressource | Rôle |
 |---|---|
-| Compte Foundry (`AIServices`, gestion de projets) | Modèles, projets, agents et évaluations sous une seule identité |
-| Projet `azure-platform` | Espace de travail des applications de la plateforme |
-| Déploiement `gpt-5.4-mini` (Data Zone Standard, UE) | Modèle de conversation, version épinglée, plafonné à 10 000 tokens/minute |
+| Compte Foundry de Sylo (`AIServices`), réutilisé, non géré ici | Modèles, projets, agents et évaluations sous une seule identité |
+| Projet `azure-platform` (couche sylo) | Espace de travail des applications de la plateforme |
+| Déploiement `gpt-5.4-mini` (couche sylo, Data Zone Standard, UE) | Modèle de conversation, version épinglée, plafonné à 20 000 tokens/minute (variable `small_model` de la couche sylo) |
 | Paramètre de diagnostic → Log Analytics central | Requêtes, audit, consommation de tokens |
 | Identité `ai-smoke` | Appeler le modèle depuis le workflow `ai-smoke`, rien d'autre |
 | Rôle *Foundry User* de l'opérateur | Utiliser le projet (portail, playground, agents) sans gérer le compte |
