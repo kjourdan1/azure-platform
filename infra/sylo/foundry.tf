@@ -1,7 +1,7 @@
-# Foundry de Sylo (ADR-026) : transcription et extraction des mémos vocaux par l'API (n8n retiré, ADR-039).
+# Foundry (ADR-026) : réservé au lab passerelle IA et à la démo de l'offre. L'app Sylo ne l'utilise plus
+# (décision du 2026-12-10, sylo ADR-043) : ni variable d'environnement ni rôle pour l'identité de l'API.
 # Compte Foundry dans la subscription Sylo (le compte de la stack ai n'existe pas dans ce tenant).
-# Aucun coût fixe : seul le token consommé est facturé. Aucune clé : l'API demande un jeton Entra
-# avec son identité managée (rôle Cognitive Services OpenAI User ci-dessous).
+# Aucun coût fixe : seul le token consommé est facturé. Aucune clé : accès par jeton Entra uniquement.
 resource "azurerm_cognitive_account" "foundry" {
   #checkov:skip=CKV_AZURE_134:Endpoint public : les charges sortent d'ACA sans IP fixe (NAT Gateway interdite) ; accès Entra uniquement (clés désactivées)
   #checkov:skip=CKV2_AZURE_22:Chiffrement CMK : Key Vault et rotation à opérer, chiffrement Microsoft par défaut
@@ -77,12 +77,4 @@ resource "azurerm_cognitive_deployment" "transcribe" {
   }
 
   depends_on = [azurerm_cognitive_deployment.small] # un déploiement à la fois sur le compte
-}
-
-# L'API transcrit et extrait les mémos vocaux elle-même, sans clé.
-resource "azurerm_role_assignment" "api_foundry" {
-  scope                = azurerm_cognitive_account.foundry.id
-  role_definition_name = "Cognitive Services OpenAI User"
-  principal_id         = local.lz.workload_identities.api.principal_id
-  principal_type       = "ServicePrincipal"
 }
