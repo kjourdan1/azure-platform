@@ -213,7 +213,7 @@ resource "azurerm_role_assignment" "kv_secrets_user" {
   principal_type       = "ServicePrincipal"
 }
 
-# Coûts Azure du tenant dans le cockpit (ADR-043 du dépôt sylo) : l'API lit Cost Management (query, forecast,
+# Coûts Azure du tenant dans le cockpit (ADR-044 du dépôt sylo) : l'API lit Cost Management (query, forecast,
 # budgets) de toutes les subscriptions. Posé sur le Tenant Root Group pour couvrir une subscription ajoutée plus
 # tard (lab) ; les requêtes restent par subscription (pas de management group en contrat MCA). Lecture seule.
 data "azurerm_management_group" "root" {
