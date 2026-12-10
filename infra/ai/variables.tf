@@ -15,20 +15,20 @@ variable "operator_object_id" {
   type        = string
 }
 
-variable "chat_model" {
-  description = "Modèle de conversation déployé : nom et version épinglée (pas de mise à jour automatique)."
+variable "foundry" {
+  description = "Compte Foundry de Sylo (couche infra/sylo), réutilisé par le lab : nom du compte et de son resource group."
   type = object({
-    name    = string
-    version = string
+    account_name        = string
+    resource_group_name = string
   })
   default = {
-    name    = "gpt-5.4-mini"
-    version = "2026-03-17" # retrait annoncé le 2027-09-21
+    account_name        = "aif-azpl-sylo-prd-frc-001"
+    resource_group_name = "rg-azpl-sylo-prd-frc-001"
   }
 }
 
-variable "chat_capacity" {
-  description = "Plafond du déploiement, en milliers de tokens par minute. Borne la facture : c'est un plafond, pas une réservation (aucun coût fixe)."
-  type        = number
-  default     = 10
+variable "chat_deployment" {
+  description = "Nom du déploiement de conversation du compte (paramètre model des appels). Défini par la couche sylo (small_model), plafonné là-bas."
+  type        = string
+  default     = "gpt-5.4-mini"
 }

@@ -41,7 +41,7 @@ spec:
           env:
             # Mêmes valeurs que le workflow ai-smoke, qui les prouve de bout en bout.
             - name: FOUNDRY_ENDPOINT
-              value: https://aif-azpl-prd-frc-001.openai.azure.com
+              value: https://aif-azpl-sylo-prd-frc-001.openai.azure.com
             - name: FOUNDRY_DEPLOYMENT
               value: gpt-5.4-mini
             - name: COST_API_URL

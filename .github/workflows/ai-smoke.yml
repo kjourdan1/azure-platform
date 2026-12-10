@@ -12,7 +12,7 @@ permissions:
 
 env:
   # Nom de ressource, pas un secret (comme celui du Key Vault dans la documentation).
-  FOUNDRY_ENDPOINT: https://aif-azpl-prd-frc-001.openai.azure.com
+  FOUNDRY_ENDPOINT: https://aif-azpl-sylo-prd-frc-001.openai.azure.com
   DEPLOYMENT: gpt-5.4-mini
 
 jobs:

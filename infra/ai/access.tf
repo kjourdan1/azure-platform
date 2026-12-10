@@ -4,7 +4,7 @@ data "azurerm_subscription" "current" {}
 # sur le compte : la configuration passe par Terraform. Rôle « Foundry User » référencé par
 # son ID : Microsoft l'a renommé (anciennement « Azure AI User »), l'ID ne change pas.
 resource "azurerm_role_assignment" "operator_foundry_user" {
-  scope              = azurerm_cognitive_account.foundry.id
+  scope              = data.azurerm_cognitive_account.foundry.id
   role_definition_id = "${data.azurerm_subscription.current.id}/providers/Microsoft.Authorization/roleDefinitions/53ca6127-db72-4b80-b1b0-d745d6d5456d"
   principal_id       = var.operator_object_id
 }
@@ -32,7 +32,7 @@ resource "azurerm_federated_identity_credential" "smoke" {
 }
 
 resource "azurerm_role_assignment" "smoke_inference" {
-  scope                = azurerm_cognitive_account.foundry.id
+  scope                = data.azurerm_cognitive_account.foundry.id
   role_definition_name = "Cognitive Services OpenAI User"
   principal_id         = azurerm_user_assigned_identity.smoke.principal_id
   principal_type       = "ServicePrincipal"
@@ -41,7 +41,7 @@ resource "azurerm_role_assignment" "smoke_inference" {
 # Microservice chat-api d'ai-gateway (AKS, Workload Identity) : inférence seule, comme
 # ai-smoke. Les quotas du déploiement plafonnent ce qu'il peut consommer.
 resource "azurerm_role_assignment" "ai_gateway_chat" {
-  scope                = azurerm_cognitive_account.foundry.id
+  scope                = data.azurerm_cognitive_account.foundry.id
   role_definition_name = "Cognitive Services OpenAI User"
   principal_id         = data.terraform_remote_state.lz_aks.outputs.workload_identities.ai_chat.principal_id
   principal_type       = "ServicePrincipal"
