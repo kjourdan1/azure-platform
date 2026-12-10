@@ -39,6 +39,24 @@ variable "gitops_branch" {
   default     = "main"
 }
 
+variable "apim_publisher_email" {
+  description = "E-mail d'éditeur exigé par APIM (notifications du service). Secret BUDGET_ALERT_EMAIL : aucune adresse dans le dépôt public."
+  type        = string
+  sensitive   = true
+}
+
+variable "foundry_endpoint" {
+  description = "Endpoint du compte Foundry, backend de l'API foundry d'APIM (même valeur que le workflow ai-smoke)."
+  type        = string
+  default     = "https://aif-azpl-sylo-prd-frc-001.openai.azure.com"
+}
+
+variable "apim_tokens_per_minute" {
+  description = "Plafond de tokens par minute et par application appelante (policy llm-token-limit)."
+  type        = number
+  default     = 10000
+}
+
 variable "ai_gateway_client_id" {
   description = "Client ID de l'application Entra azpl-ai-gateway (connexion OIDC à la console). Créée à la main : la CI n'a aucun droit sur Entra ID."
   type        = string

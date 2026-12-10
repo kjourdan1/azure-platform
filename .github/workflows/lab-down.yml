@@ -2,7 +2,7 @@ name: lab-down
 
 # Destruction sans condition du cluster, chaque soir : un week-end oublié suffit à consommer
 # le budget. Pas d'approbation (l'environnement lab n'a pas de reviewer) : l'identité dédiée
-# ne peut que lire et supprimer des clusters AKS, rien d'autre (infra/lz-aks/lab.tf).
+# ne peut que lire et supprimer des clusters AKS et des instances APIM, rien d'autre (infra/lz-aks/lab.tf).
 on:
   schedule:
     - cron: "0 22 * * *" # 23 h à Paris l'hiver, minuit l'été
@@ -50,3 +50,34 @@ jobs:
             az aks delete --resource-group "$rg" --name "$name" --yes --output none
             echo "- deleted \`$name\`" >> "$GITHUB_STEP_SUMMARY"
           done <<< "$clusters"
+
+      # APIM Developer du lab (infra/aks/apim.tf) : 0,06 €/h même sans trafic. Supprimé puis
+      # purgé : en suppression réversible (48 h), son nom bloquerait le lab-up suivant.
+      - name: supprimer et purger APIM
+        if: ${{ !cancelled() }} # même si la suppression du cluster a échoué
+        run: |
+          sub=$(az account list --query "[?name=='azpl-lz-sylo'].id | [0]" -o tsv)
+          if [ -z "$sub" ]; then
+            echo "::error::subscription azpl-lz-sylo not visible to the lab identity"
+            exit 1
+          fi
+          echo "::add-mask::$sub"
+          az account set --subscription "$sub"
+          services=$(az apim list --query "[?starts_with(name, 'apim-azpl-lab-')].[resourceGroup, name]" -o tsv)
+          if [ -z "$services" ]; then
+            echo "No APIM instance running." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          while read -r rg name; do
+            [ -z "$name" ] && continue
+            echo "Deleting $name ($rg)"
+            az apim delete --resource-group "$rg" --name "$name" --yes --output none
+            echo "- deleted \`$name\`" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$services"
+          # Purge aussi ce qu'un run précédent a supprimé sans purger.
+          deleted=$(az apim deletedservice list --query "[?starts_with(name, 'apim-azpl-lab-')].[name, location]" -o tsv)
+          while IFS=$'\t' read -r name location; do
+            [ -z "$name" ] && continue
+            echo "Purging $name ($location)"
+            az apim deletedservice purge --service-name "$name" --location "$location" --output none
+            echo "- purged \`$name\`" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$deleted"

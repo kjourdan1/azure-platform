@@ -53,6 +53,17 @@ au registre et au coffre de la couche `lz-aks`, qui restent permanents.
 - **`az aks delete` plutôt que `terraform destroy`** : le destroy exigerait l'identité apply
   et donc une approbation chaque soir. Le state se réaligne au plan suivant.
 
+- **APIM Developer qui suit le lab** (`apim.tf`) : le tier le moins cher qui a les policies IA
+  (`llm-token-limit` n'existe pas en Consumption ; Basic v2 coûte ~3 fois plus). 0,06 €/h,
+  contre ~44 €/mois s'il restait allumé : créé par `lab-up` en parallèle du cluster (30 à
+  45 min), supprimé puis purgé par `lab-down` (la suppression réversible de 48 h bloquerait
+  son nom). Flux attend APIM avant de déployer la console.
+- **Passerelle managée seule** : une passerelle auto-hébergée dans le cluster n'apporterait
+  que la localité du trafic (scénario hybride), au prix d'un jeton et d'un déploiement de plus.
+- **APIM devant Foundry, sans droit sur Foundry** : chat-api appelle APIM en HTTPS ; APIM
+  vérifie son jeton Entra (`validate-azure-ad-token`), applique `llm-token-limit` puis le
+  transmet à Foundry. Foundry voit toujours l'identité ai-chat ; aucune clé.
+
 ## Limites connues
 - Pas de SLA (tier Free), pool unique système et applications.
 - Les exceptions checkov sont justifiées dans `cluster.tf`.
@@ -60,6 +71,9 @@ au registre et au coffre de la couche `lz-aks`, qui restent permanents.
 - L'attribution AcrPull de l'ancienne identité kubelet reste orpheline jusqu'au `lab-up`
   suivant, qui la remplace.
 - GitHub désactive les workflows planifiés après 60 jours sans activité sur le dépôt.
+- `lab-up` dure aussi longtemps que la création d'APIM (30 à 45 min).
+- APIM est joignable depuis Internet (pas de VNet en Developer sans coût réseau) : seul un
+  jeton d'ai-chat passe la policy.
 
 ## Installation
 PR → plan commenté → merge → `lab-up` avec approbation. `lab-down` tourne seul chaque soir.

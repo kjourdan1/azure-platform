@@ -50,6 +50,7 @@ jobs:
       TF_VAR_subscription_billing_scope: ${{ secrets.AZURE_BILLING_SCOPE }}
       TF_VAR_budget_alert_email: ${{ secrets.BUDGET_ALERT_EMAIL }}
       TF_VAR_ai_gateway_client_id: ${{ secrets.AI_GATEWAY_CLIENT_ID }} # infra/aks seulement
+      TF_VAR_apim_publisher_email: ${{ secrets.BUDGET_ALERT_EMAIL }} # infra/aks seulement (APIM du lab)
       TF_VAR_operator_object_id: ${{ secrets.OPERATOR_OBJECT_ID }}
     steps:
       # Depuis le 2026-12-02, prd n'exige plus d'approbation (décision de Killian) : le garde-fou

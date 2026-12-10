@@ -57,5 +57,11 @@ resource "azurerm_kubernetes_flux_configuration" "platform" {
     }
   }
 
-  depends_on = [azurerm_kubernetes_cluster_extension.flux]
+  # Flux attend aussi APIM (30 à 45 min, créé en parallèle du cluster) : la console n'est
+  # déployée qu'une fois sa route vers Foundry prête.
+  depends_on = [
+    azurerm_kubernetes_cluster_extension.flux,
+    azurerm_api_management_api_policy.foundry,
+    azurerm_api_management_api_operation.chat_completions,
+  ]
 }

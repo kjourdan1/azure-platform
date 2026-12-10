@@ -30,6 +30,7 @@ locals {
   # à porter ce droit.
   # Microsoft.App, DBforPostgreSQL et Storage : application Sylo (ADR-010, ADR-011).
   resource_providers = {
+    "Microsoft.ApiManagement"           = [] # APIM Developer du lab (infra/aks/apim.tf)
     "Microsoft.App"                     = []
     "Microsoft.CognitiveServices"       = []
     "Microsoft.Communication"           = [] # brief du matin de Sylo (mail ACS)

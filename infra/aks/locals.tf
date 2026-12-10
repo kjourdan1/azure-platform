@@ -31,6 +31,7 @@ locals {
     AI_CHAT_CLIENT_ID      = local.lz_aks.workload_identities.ai_chat.client_id
     AI_COST_CLIENT_ID      = local.lz_aks.workload_identities.ai_cost.client_id
     AI_GATEWAY_CLIENT_ID   = var.ai_gateway_client_id
+    APIM_GATEWAY_URL       = azurerm_api_management.lab.gateway_url
   })
 
   # Compte de service Kubernetes autorisé à utiliser chaque identité (namespace:nom).
