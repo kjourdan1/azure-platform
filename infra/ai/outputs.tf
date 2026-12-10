@@ -1,11 +1,11 @@
 output "foundry_endpoint" {
   description = "Endpoint du compte Foundry."
-  value       = azurerm_cognitive_account.foundry.endpoint
+  value       = data.azurerm_cognitive_account.foundry.endpoint
 }
 
 output "chat_deployment" {
   description = "Nom du déploiement de conversation (paramètre model des appels)."
-  value       = azurerm_cognitive_deployment.chat.name
+  value       = var.chat_deployment
 }
 
 # À copier dans le secret AZURE_CLIENT_ID_AI_SMOKE de l'environnement GitHub lab.

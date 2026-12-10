@@ -6,7 +6,7 @@ puis un assistant d'entreprise) consomment des modèles sans clé d'API, avec un
 bornée, des données traitées dans l'UE et une traçabilité de chaque appel.
 
 ## Approche retenue
-Couche permanente dans la subscription `azpl-lz-aks`, resource group dédié :
+Couche permanente dans la subscription `azpl-lz-sylo` (le lab y vit, voir `infra/landing-zone`). Elle réutilise le compte Foundry de Sylo (`infra/sylo/foundry.tf`) : le compte, le projet `azure-platform` et le déploiement `gpt-5.4-mini` sont gérés par la couche `sylo` ; ici, seuls l'accès et l'observabilité. Ressources de cette couche et du compte réutilisé :
 
 | Ressource | Rôle |
 |---|---|
