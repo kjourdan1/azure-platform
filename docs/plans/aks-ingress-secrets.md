@@ -1,6 +1,6 @@
 # PR 2 — Entrée HTTPS et chemin des secrets : plan d'implémentation
 
-**Goal :** après un `lab-up`, `https://hello.lab.killianjourdan.com` sert une page de démo en
+**Goal :** après un `lab-up`, `https://hello.demo.sylo.sh` sert une page de démo en
 HTTPS (Let's Encrypt), et la page affiche une valeur générée dans le cluster, stockée dans Key
 Vault puis relue depuis Key Vault par External Secrets.
 
@@ -95,8 +95,8 @@ racine (statut), `docs/apprentissage.md` session 4.
 ## Vérification après `lab-up`
 1. `kubectl get kustomizations,helmreleases -A` : tout `Ready`.
 2. `kubectl get gateway -n gateway platform` : adresse publique ; `kubectl get certificate -A`.
-3. `nslookup hello.lab.killianjourdan.com` = IP de la Gateway.
-4. `curl -sI https://hello.lab.killianjourdan.com` : 200, certificat Let's Encrypt valide.
+3. `nslookup hello.demo.sylo.sh` = IP de la Gateway.
+4. `curl -sI https://hello.demo.sylo.sh` : 200, certificat Let's Encrypt valide.
 5. La page affiche la valeur ; `az keyvault secret show --vault-name <kv> -n demo-greeting
    --query "{type:contentType, exp:attributes.expires}"`.
 

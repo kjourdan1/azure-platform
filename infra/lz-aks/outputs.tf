@@ -40,9 +40,9 @@ output "dns_zone" {
   }
 }
 
-# À reporter une fois chez IONOS : enregistrements NS de l'hôte « lab ».
+# À reporter une fois chez OVH : enregistrements NS de l'hôte « demo ».
 output "dns_zone_name_servers" {
-  description = "Serveurs de noms de la sous-zone, à déléguer depuis IONOS."
+  description = "Serveurs de noms de la sous-zone, à déléguer depuis OVH."
   value       = azurerm_dns_zone.lab.name_servers
 }
 

@@ -23,10 +23,10 @@ l'ordre, chacun attendant que le précédent soit sain :
 | 1 | Envoy Gateway v1.9.3 | Implémentation Gateway API ; installe aussi les CRD Gateway API | aucune |
 | 1 | cert-manager v1.21.3 | Certificats Let's Encrypt (HTTP-01 via la Gateway) ; attend Envoy Gateway, car il ne détecte Gateway API qu'au démarrage | aucune |
 | 1 | External Secrets 2.14.0 | Key Vault ↔ Secrets Kubernetes | Workload Identity (`external-secrets`) |
-| 1 | external-dns 1.23.0 | Enregistrements de `lab.killianjourdan.com` tirés des HTTPRoute | Workload Identity (`external-dns`) |
+| 1 | external-dns 1.23.0 | Enregistrements de `demo.sylo.sh` tirés des HTTPRoute | Workload Identity (`external-dns`) |
 | 2 | `ClusterIssuer` prod / staging, `Gateway platform`, `ClusterSecretStore azure-key-vault` | Configurations partagées | |
-| 3 | `demo` (podinfo) | `https://hello.lab.killianjourdan.com`, preuve du chemin d'un secret | |
-| 3 | `ai-gateway` (`web`, `cost-api`, `chat-api`) | `https://ai.lab.killianjourdan.com` : console des coûts et assistant Foundry, derrière Entra ID (OIDC à la Gateway), limite de débit sur le chat, entrées du namespace refusées par défaut | Workload Identity (`ai-cost`, `ai-chat`) |
+| 3 | `demo` (podinfo) | `https://hello.demo.sylo.sh`, preuve du chemin d'un secret | |
+| 3 | `ai-gateway` (`web`, `cost-api`, `chat-api`) | `https://ai.demo.sylo.sh` : console des coûts et assistant Foundry, derrière Entra ID (OIDC à la Gateway), limite de débit sur le chat, entrées du namespace refusées par défaut | Workload Identity (`ai-cost`, `ai-chat`) |
 
 ### Le chemin d'un secret (`apps/demo/secret-path.yaml`)
 
@@ -51,7 +51,7 @@ Terraform (`time_rotating`, variable `${SECRET_EXPIRES_AT}`) et repoussée à ch
   |---|---|
   | `${AZURE_TENANT_ID}` | Tenant Entra |
   | `${AZURE_SUBSCRIPTION_ID}` | Subscription `azpl-lz-aks` |
-  | `${DNS_ZONE}` | `lab.killianjourdan.com` |
+  | `${DNS_ZONE}` | `demo.sylo.sh` |
   | `${DNS_RESOURCE_GROUP}` | Resource group de la zone |
   | `${KEY_VAULT_URL}` | URI du Key Vault du cluster |
   | `${ESO_CLIENT_ID}` | Client ID de l'identité External Secrets |
@@ -91,5 +91,5 @@ kubectl get helmreleases -A
 kubectl get gateway -n gateway platform          # adresse publique
 kubectl get certificate -A                        # hello-tls Ready
 kubectl get externalsecrets,pushsecrets -n demo  # SecretSynced / Synced
-curl -sI https://hello.lab.killianjourdan.com
+curl -sI https://hello.demo.sylo.sh
 ```

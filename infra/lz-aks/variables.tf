@@ -23,7 +23,7 @@ variable "aks_nodes_subnet_prefix" {
 }
 
 variable "dns_zone_name" {
-  description = "Sous-zone publique du lab, déléguée depuis IONOS (hébergeur de killianjourdan.com)."
+  description = "Sous-zone publique du lab, déléguée depuis OVH (hébergeur de sylo.sh)."
   type        = string
-  default     = "lab.killianjourdan.com"
+  default     = "demo.sylo.sh"
 }

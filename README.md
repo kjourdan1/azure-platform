@@ -57,7 +57,7 @@ flowchart LR
 | Bootstrap | `infra/bootstrap` | Remote state (Entra-only storage account), plan/apply identities federated with GitHub OIDC | Applied by hand, reviewed plan |
 | Landing zone | `infra/landing-zone` | Azure Landing Zones (AVM pattern module, pinned library), subscription vending, FinOps policies, budgets and cost anomaly alerts | Permanent |
 | Platform | `infra/platform` | Central Log Analytics, hub VNet | Permanent |
-| AKS landing zone | `infra/lz-aks` | Spoke VNet peered to the hub, Key Vault, ACR, teardown identity, `lab.killianjourdan.com` DNS zone, controller identities (external-dns, External Secrets) | Permanent |
+| AKS landing zone | `infra/lz-aks` | Spoke VNet peered to the hub, Key Vault, ACR, teardown identity, `demo.sylo.sh` DNS zone, controller identities (external-dns, External Secrets) | Permanent |
 | AKS | `infra/aks` | Cluster: OIDC + Workload Identity, Azure RBAC, CNI Overlay with Cilium, Azure Policy and KEDA add-ons, Flux extension, federated credentials | Created by `lab-up`, deleted nightly by `lab-down` |
 | GitOps | `gitops/` | What Flux reconciles, in three ordered levels: platform controllers, their configurations, hosted apps | Reapplied by Flux on every `lab-up` |
 | AI | `infra/ai` | Azure AI Foundry account and project, `gpt-5.4-mini` in the EU data zone, no API keys (Entra only), diagnostics to central Log Analytics | Permanent (no fixed cost) |
@@ -77,10 +77,10 @@ Nothing here asks to be taken on trust. Each claim points to something public an
 | Infrastructure changes are reviewed before being applied | Pull requests carry the `terraform plan` as a comment, e.g. [the Foundry layer](https://github.com/kjourdan1/azure-platform/pull/20) (9 to add) |
 | Applies go through a protected environment | [`apply-ai`](https://github.com/kjourdan1/azure-platform/actions/workflows/apply-ai.yml), [`apply-landing-zone`](https://github.com/kjourdan1/azure-platform/actions/workflows/apply-landing-zone.yml) runs, each approved |
 | The cluster does not survive the night | [`lab-down`](https://github.com/kjourdan1/azure-platform/actions/workflows/lab-down.yml), scheduled every evening |
-| A cluster rebuilt from Git serves HTTPS with a value that round-trips through Key Vault | https://hello.lab.killianjourdan.com, online only while the lab is up (`lab-up`) |
+| A cluster rebuilt from Git serves HTTPS with a value that round-trips through Key Vault | https://hello.demo.sylo.sh, online only while the lab is up (`lab-up`) |
 | Manifests are validated against the cluster's admission rules before merge | [`gitops-pr`](https://github.com/kjourdan1/azure-platform/actions/workflows/gitops-pr.yml): CRD schemas and the ALZ Gatekeeper rule on every rendered chart |
 
-![hello.lab.killianjourdan.com over HTTPS: the message is a value generated in the cluster, written to Key Vault and read back from it](docs/images/hello-demo.png)
+![hello.demo.sylo.sh over HTTPS: the message is a value generated in the cluster, written to Key Vault and read back from it](docs/images/hello-demo.png)
 
 ![Microsoft Foundry: gpt-5.4-mini deployed in the EU data zone, project azure-platform](docs/images/foundry-playground.png)
 
