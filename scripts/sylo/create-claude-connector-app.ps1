@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Crée l'application Entra « sylo-claude-connector » : client OAuth du connecteur Sylo dans l'app Claude (brique 1, dépôt sylo).
 
