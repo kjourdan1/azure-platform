@@ -116,10 +116,22 @@ variable "aca_subnet_cidr" {
   default     = "10.51.0.0/27"
 }
 
+variable "anthropic_egress_cidrs" {
+  description = "Plages IPv4 sortantes d'Anthropic (connecteur Sylo de l'app Claude). Source : https://platform.claude.com/docs/en/api/ip-addresses"
+  type        = map(string)
+  default = {
+    anthropic-1 = "160.79.104.0/21"
+    anthropic-2 = "153.61.208.0/20"
+  }
+}
+
 locals {
   # Le cockpit appelle l'API par l'adresse interne (IP du sous-réseau).
-  api_allowed_cidrs = {
-    vps = var.vps_ip_cidr
-    aca = var.aca_subnet_cidr
-  }
+  api_allowed_cidrs = merge(
+    {
+      vps = var.vps_ip_cidr
+      aca = var.aca_subnet_cidr
+    },
+    var.anthropic_egress_cidrs,
+  )
 }
