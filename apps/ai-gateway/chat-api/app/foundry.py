@@ -8,13 +8,11 @@ from azure.identity.aio import DefaultAzureCredential
 
 SCOPE = "https://cognitiveservices.azure.com/.default"
 
-
 class Foundry:
     def __init__(self, http: httpx.AsyncClient, endpoint: str, deployment: str, credential=None):
         self._http = http
         self._url = f"{endpoint.rstrip('/')}/openai/v1/chat/completions"
         self.deployment = deployment
-        # Workload Identity sur AKS : l'identité ai-chat n'a que l'inférence sur ce compte.
         self._credential = credential or DefaultAzureCredential()
 
     async def stream(self, messages: list[dict], max_tokens: int) -> AsyncIterator[dict]:
@@ -25,7 +23,6 @@ class Foundry:
             "messages": messages,
             "max_completion_tokens": max_tokens,
             "stream": True,
-            # Dernier fragment : consommation exacte (prompt, cache, complétion).
             "stream_options": {"include_usage": True},
         }
         headers = {"Authorization": f"Bearer {token.token}"}
@@ -58,13 +55,11 @@ class Foundry:
     async def close(self) -> None:
         await self._credential.close()
 
-
 class UpstreamError(Exception):
     def __init__(self, status: int, message: str):
         super().__init__(f"{status}: {message}")
         self.status = status
         self.message = message
-
 
 def _error_message(response: httpx.Response) -> str:
     try:

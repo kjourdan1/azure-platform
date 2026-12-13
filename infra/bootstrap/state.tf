@@ -17,19 +17,15 @@ resource "azurerm_storage_account" "tfstate" {
   account_tier             = "Standard"
   account_replication_type = "LRS"
 
-  # Aucune clé d'accès ni SAS : seules les identités Entra autorisées lisent le state.
   shared_access_key_enabled       = false
   default_to_oauth_authentication = true
-  local_user_enabled              = false # utilisateurs locaux SFTP : autre accès hors Entra
+  local_user_enabled              = false
   min_tls_version                 = "TLS1_2"
   allow_nested_items_to_be_public = false
 
-  # Endpoint public conservé tant que les runners sont hébergés par GitHub (IP dynamiques).
-  # Cible : runner self-hosted à IP fixe + network_rules en Deny. Voir docs/adr.
   public_network_access = "Enabled"
 
   blob_properties {
-    # Chaque écriture du state crée une version : on peut revenir à un state antérieur.
     versioning_enabled = true
 
     delete_retention_policy {
@@ -43,14 +39,11 @@ resource "azurerm_storage_account" "tfstate" {
 
   tags = local.tags
 
-  # Détruire ce compte, c'est perdre le state de toute la plateforme.
   lifecycle {
     prevent_destroy = true
   }
 }
 
-# Avec storage_account_id, le conteneur est créé via ARM (management plane) :
-# pas besoin de droit data plane pour ce premier apply.
 resource "azurerm_storage_container" "tfstate" {
   #checkov:skip=CKV2_AZURE_21:Logs de lecture blob déployés par policy DeployIfNotExists en couche 1 (Log Analytics)
   name                  = "tfstate"
@@ -62,9 +55,6 @@ resource "azurerm_storage_container" "tfstate" {
   }
 }
 
-# L'opérateur humain qui lance le bootstrap en local doit pouvoir lire/écrire le state :
-# droit data plane explicite. Principal passé en variable et non lu depuis le client
-# courant, sinon un plan en CI voudrait réattribuer ce droit à l'identité plan.
 resource "azurerm_role_assignment" "operator_state" {
   scope                = azurerm_storage_container.tfstate.id
   role_definition_name = "Storage Blob Data Contributor"

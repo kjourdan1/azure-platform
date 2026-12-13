@@ -1,11 +1,6 @@
 data "azapi_client_config" "current" {}
 
 locals {
-  # Affectations ALZ qui déploieraient des ressources payantes (agents de monitoring,
-  # sauvegardes, Defender) ou qui dépendent de ressources pas encore créées (Log Analytics,
-  # DCR, zones DNS privées, plan DDoS). En DoNotEnforce, la conformité reste évaluée et
-  # visible, mais rien n'est déployé. On les réactive couche par couche, quand la
-  # ressource qu'elles référencent existe.
   cost_guard = {
     alz = [
       "Deploy-AzActivity-Log",
@@ -52,11 +47,7 @@ locals {
   }
 }
 
-# Hiérarchie de management groups et policies de référence ALZ, sous le Tenant Root Group.
-# La subscription du state (azpl-management) est rattachée à `management` par le bootstrap,
-# qui la gère : elle n'est pas déclarée ici.
 module "alz" {
-  # Épinglé par commit (tag v0.22.0) : le lock file vérifie les providers, pas les modules.
   source = "git::https://github.com/Azure/terraform-azurerm-avm-ptn-alz.git?ref=e2a318c3eba91967c4ce3cd2738b2b2569db994e"
 
   architecture_name  = "alz"
@@ -65,9 +56,6 @@ module "alz" {
   enable_telemetry   = false
 
   policy_assignments_to_modify = local.policy_assignments_to_modify
-
-  # Le placement se fait désormais depuis subscriptions.tf, au moment de la création
-  # par alias (le module de vending gère lui-même l'association au management group).
 
   policy_default_values = {
     email_security_contact = jsonencode({ value = var.security_contact_email })

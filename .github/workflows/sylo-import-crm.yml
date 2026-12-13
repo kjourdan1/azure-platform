@@ -1,10 +1,5 @@
 name: sylo-import-crm
 
-# Copie unique de l'ancien CRM Cockpit (document JSON `crm`) vers les tables PostgreSQL de Sylo.
-# Ordre : sauvegarde à la demande de la base, vérifiée ; simulation ; copie ; comparaison des
-# nombres de fiches avant et après. Le dépôt est public : le job n'affiche que des nombres
-# (`--counts-only`), jamais un nom. L'import est réexécutable sans doublon, et le document
-# d'origine reste en base sous le nom `crm_legacy`.
 on:
   workflow_dispatch:
     inputs:
@@ -33,13 +28,12 @@ env:
 jobs:
   import:
     runs-on: ubuntu-24.04
-    environment: prd # approbation obligatoire ; donne le sub OIDC attendu par l'identité apply
+    environment: prd
     permissions:
       contents: read
       id-token: write
     timeout-minutes: 45
     steps:
-      # En premier : le checkout vide l'espace de travail (le script d'import vit dans le dépôt).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -50,8 +44,6 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # Sylo vit dans sa propre subscription (lz_sylo), pas dans celle des secrets : on prend celle
-      # qui contient le groupe de ressources, comme le provider de infra/sylo.
       - name: subscription de Sylo
         run: |
           for sub in $(az account list --query "[].id" -o tsv); do
@@ -63,9 +55,6 @@ jobs:
           echo "::error::groupe $RG introuvable dans les subscriptions de l'identité"
           exit 1
 
-      # Un serveur burstable (B1ms) n'accepte pas de sauvegarde à la demande. La sauvegarde est
-      # donc celle qu'Azure fait en continu (restauration à n'importe quel instant, 7 jours) :
-      # on vérifie qu'elle couvre bien le moment présent et on note l'instant à restaurer.
       - name: sauvegarde de la base, vérifiée
         if: ${{ inputs.relire == '' }}
         run: |
@@ -87,7 +76,6 @@ jobs:
         run: |
           echo "JOB_ID=$(az containerapp job show -g "$RG" -n "$JOB" --query id -o tsv)" >> "$GITHUB_ENV"
           echo "LAW_ID=$(az monitor log-analytics workspace show -g "$RG" -n "$LAW" --query customerId -o tsv)" >> "$GITHUB_ENV"
-          # Le conteneur du job de migration, tel quel (image, variables, identité), avec une autre commande.
           az containerapp job show -g "$RG" -n "$JOB" --query "properties.template" -o json > template.json
 
       - name: relecture des journaux
@@ -95,7 +83,6 @@ jobs:
         env:
           RELIRE: ${{ inputs.relire }}
         run: |
-          # Noms d'exécution seulement (lettres, chiffres, tirets) : rien d'autre n'atteint le shell.
           [[ "$RELIRE" =~ ^[a-z0-9\ -]+$ ]] || { echo "::error::noms d'exécution invalides"; exit 1; }
           # shellcheck disable=SC2086
           ./.github/scripts/sylo-import-run.sh --relire $RELIRE

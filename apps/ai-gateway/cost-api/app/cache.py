@@ -38,7 +38,7 @@ class StaleCache:
                 self._fetched_at = self._clock()
                 self.last_error = None
                 return self._value, False
-            except Exception as error:  # noqa: BLE001 - toute panne amont sert le cache
+            except Exception as error:  # noqa: BLE001
                 self.last_error = type(error).__name__
                 log.warning("refresh failed: %s", error)
                 if self._fetched_at is None:

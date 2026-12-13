@@ -1,8 +1,6 @@
 locals {
-  # Le profil de facturation est le parent de l'invoice section passée en secret.
   billing_profile_id = regex("^(.*/billingProfiles/[^/]+)", var.subscription_billing_scope)[0]
 
-  # Pourcentages du budget global : alertes sur le réel, plus la prévision à 100 %.
   global_budget_notifications = {
     actual_50    = { threshold = 50, type = "Actual" }
     actual_80    = { threshold = 80, type = "Actual" }
@@ -11,11 +9,6 @@ locals {
   }
 }
 
-# Budget global, subscription du state comprise : Cost Management ne supporte pas les management groups
-# pour un contrat MCA, le profil de facturation est le seul scope qui couvre tout. Il vit
-# dans le bootstrap car il exige un rôle de facturation que la CI n'a pas.
-# Le plan des PR doit pouvoir le relire : l'identité plan reçoit « Billing profile reader »
-# à la main (l'API de facturation n'expose pas de PUT pour ce rôle, seulement une action).
 resource "azapi_resource" "global_budget" {
   type      = "Microsoft.Consumption/budgets@2023-05-01"
   name      = "budget-${local.project}-global"
@@ -43,8 +36,6 @@ resource "azapi_resource" "global_budget" {
   }
 }
 
-# La subscription du state est gérée par le bootstrap, pas par le vending de landing-zone :
-# son alerte d'anomalie se déclare ici.
 resource "azapi_resource" "lab_anomaly_alert" {
   type      = "Microsoft.CostManagement/scheduledActions@2023-11-01"
   name      = "anomaly-${local.project}-management"
@@ -53,9 +44,8 @@ resource "azapi_resource" "lab_anomaly_alert" {
   body = {
     kind = "InsightAlert"
     properties = {
-      displayName = "Cost anomaly management"
-      status      = "Enabled"
-      # Champ exigé par l'API en plus de notification.to (erreur 400 sinon).
+      displayName       = "Cost anomaly management"
+      status            = "Enabled"
       notificationEmail = var.budget_alert_email
       viewId            = "${data.azurerm_subscription.current.id}/providers/Microsoft.CostManagement/views/ms:DailyAnomalyByResourceGroup"
       notification = {

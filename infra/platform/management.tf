@@ -4,9 +4,6 @@ resource "azurerm_resource_group" "management" {
   tags     = local.tags
 }
 
-# Workspace central : diagnostics de la plateforme et du cluster AKS. Coût à l'ingestion
-# uniquement ; le plafond journalier et la rétention de 30 jours (incluse) bornent la
-# facture fantôme citée dans le cadrage.
 resource "azurerm_log_analytics_workspace" "platform" {
   name                = "law-${local.project}-platform-${local.suffix}"
   resource_group_name = azurerm_resource_group.management.name

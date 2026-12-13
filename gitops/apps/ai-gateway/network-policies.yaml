@@ -1,6 +1,3 @@
-# Entrées du namespace : refus par défaut, puis seulement la Gateway vers les trois services
-# et chat-api vers cost-api. Les sorties restent ouvertes (Azure, DNS) : leur filtrage est
-# le rôle du firewall du hub (docs/plans/ai-landing-zone.md).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

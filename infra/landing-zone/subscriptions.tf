@@ -1,16 +1,5 @@
 locals {
-  # Subscriptions existantes, gérées par leur ID retrouvé par leur nom. Pour en créer
-  # une nouvelle : réintroduire temporairement la ressource subscription_alias (commit
-  # e61e625), puis la retirer du state par un bloc removed une fois la création faite.
-  # Vide dans le tenant Sylo : aucune subscription vendue n'y existe encore (la subscription
-  # du state est gérée par le bootstrap). Entrées d'origine à remettre au fur et à mesure de
-  # la migration, une fois la subscription créée avec le nom indiqué :
-  #   platform = { alias_name = "azpl-platform", management_group = "platform" }
-  #   lz_aks   = { alias_name = "azpl-lz-aks",   management_group = "online" } # ingress public : pas corp
-  #   lz_web   = { alias_name = "azpl-lz-web",   management_group = "online" }
   subscriptions = {
-    # Subscription de l'application Sylo, créée à la main dans le portail (compte MCA Individual,
-    # pas de création par alias). Budget de 100 €/mois pour la prod ET le lab IA (décision de Killian, 10/12/2026).
     lz_sylo = {
       alias_name       = "azpl-lz-sylo"
       management_group = "online"
@@ -25,15 +14,11 @@ locals {
     "managed-by"  = "terraform"
   }
 
-  # Resource providers nécessaires aux couches suivantes (réseau, AKS, ACR, Key Vault,
-  # observabilité, IA, sites statiques), enregistrés au moment de la vente : les couches suivantes n'ont pas
-  # à porter ce droit.
-  # Microsoft.App, DBforPostgreSQL et Storage : application Sylo (ADR-010, ADR-011).
   resource_providers = {
-    "Microsoft.ApiManagement"           = [] # APIM Developer du lab (infra/aks/apim.tf)
+    "Microsoft.ApiManagement"           = []
     "Microsoft.App"                     = []
     "Microsoft.CognitiveServices"       = []
-    "Microsoft.Communication"           = [] # brief du matin de Sylo (mail ACS)
+    "Microsoft.Communication"           = []
     "Microsoft.Consumption"             = []
     "Microsoft.ContainerRegistry"       = []
     "Microsoft.ContainerService"        = []
@@ -48,7 +33,6 @@ locals {
     "Microsoft.Web"                     = []
   }
 
-  # Par subscription : alertes à 20, 50 et 100 % du budget de la subscription, plus la prévision.
   budget_notifications = {
     actual-20    = { threshold = 20, type = "Actual" }
     actual-50    = { threshold = 50, type = "Actual" }
@@ -57,12 +41,6 @@ locals {
   }
 }
 
-# Alias de création retiré du state sans appel à Azure : Azure exige le droit
-# Microsoft.Subscription/aliases/write pour simplement lire un alias, ce que l'identité
-# de plan des PR n'a pas. La subscription reste : un alias n'est que le nom de la demande
-# de création. Pas de destruction non plus : le droit de supprimer un alias n'est pas acquis.
-# Pour créer une subscription : réintroduire la ressource (historique de ce fichier), puis
-# la retirer à nouveau ici une fois la création appliquée.
 removed {
   from = azapi_resource.subscription_alias
 
@@ -71,8 +49,6 @@ removed {
   }
 }
 
-# Subscriptions existantes retrouvées par leur nom : aucun ID dans le code. Les
-# subscriptions annulées (même nom, état Disabled) sont écartées.
 data "azapi_resource_list" "subscriptions" {
   type      = "Microsoft.Resources/subscriptions@2022-12-01"
   parent_id = "/"
@@ -88,8 +64,6 @@ locals {
   subscription_ids = { for key, sub in local.subscriptions : key => local.existing_subscription_ids[sub.alias_name] }
 }
 
-# L'ancien appel gérait aussi l'alias : il est oublié sans rien détruire. Son state ne
-# contenait que l'alias de azpl-lz-aks, avant toute action d'annulation.
 removed {
   from = module.subscriptions
 
@@ -98,10 +72,7 @@ removed {
   }
 }
 
-# Gouvernance des subscriptions existantes : placement dans leur management group,
-# resource providers nécessaires aux couches suivantes, tags et budget.
 module "vended_subscriptions" {
-  # Épinglé par commit (tag v0.3.4), comme le module ALZ.
   source   = "git::https://github.com/Azure/terraform-azure-avm-ptn-alz-sub-vending.git?ref=28577b03cf4ad2cd5faa2e9ee7991f07c7c2dab0"
   for_each = local.subscriptions
 
@@ -120,8 +91,6 @@ module "vended_subscriptions" {
   subscription_register_resource_providers_enabled      = true
   subscription_register_resource_providers_and_features = local.resource_providers
 
-  # Budget par subscription : Cost Management ne supporte pas les management groups
-  # pour les subscriptions MCA. Le budget global (bootstrap) couvre l'ensemble.
   budget_enabled = true
   budgets = {
     monthly = {
@@ -136,8 +105,6 @@ module "vended_subscriptions" {
           operator       = "GreaterThanOrEqualTo"
           threshold      = n.threshold
           threshold_type = n.type
-          # L'Owner d'une subscription créée par alias est l'identité apply, sans
-          # boîte mail : l'alerte part vers un e-mail explicite (secret, masqué au plan).
           contact_emails = [var.budget_alert_email]
         }
       }

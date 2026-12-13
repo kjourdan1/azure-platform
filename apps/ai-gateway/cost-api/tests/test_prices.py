@@ -6,20 +6,17 @@ import respx
 
 from app.prices import RETAIL, RetailPrices, per_hour, premium_tier
 
-
 def test_per_hour_units():
     assert per_hour(0.19, "1 Hour") == 0.19
     assert per_hour(2.4, "1/Day") == pytest.approx(0.1)
     assert per_hour(7.3, "1/Month") == pytest.approx(0.01)
     assert per_hour(1.0, "10K") is None
 
-
 def test_premium_tier_by_size():
     assert premium_tier(30) == "P4"
     assert premium_tier(32) == "P4"
     assert premium_tier(33) == "P6"
     assert premium_tier(5000) is None
-
 
 @respx.mock
 def test_vm_price_skips_windows_and_spot():
@@ -41,8 +38,7 @@ def test_vm_price_skips_windows_and_spot():
             return first, second
 
     assert asyncio.run(run()) == (0.1912, 0.1912)
-    assert route.call_count == 1  # le second appel vient du cache
-
+    assert route.call_count == 1
 
 @respx.mock
 def test_unknown_meter_returns_none():
@@ -53,7 +49,6 @@ def test_unknown_meter_returns_none():
             return await RetailPrices(http).public_ip("francecentral")
 
     assert asyncio.run(run()) is None
-
 
 @respx.mock
 def test_model_token_prices():

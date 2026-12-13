@@ -9,8 +9,6 @@ data "terraform_remote_state" "landing_zone" {
   }
 }
 
-# Landing zone online du portfolio : la CI y est Owner (subscription créée par alias), alors
-# qu'elle n'a aucun droit d'écriture sur LAB.
 provider "azurerm" {
   features {}
   subscription_id = data.terraform_remote_state.landing_zone.outputs.subscription_ids.lz_web

@@ -1,4 +1,3 @@
-# Niveau 1 : contrôleurs de la plateforme (HelmRelease) et leurs CRD.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

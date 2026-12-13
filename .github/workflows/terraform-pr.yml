@@ -1,13 +1,9 @@
 name: terraform-pr
 
-# Sans filtre de chemins : le check terraform-pr est exigé par le ruleset de main, il doit
-# donc répondre sur toutes les PR. Sans changement sous infra/, le job changes renvoie une
-# liste vide, static et plan sont sautés, et le verdict passe en quelques secondes.
 on:
   pull_request:
     branches: [main]
 
-# Moindre privilège par défaut : chaque job élargit uniquement ce dont il a besoin.
 permissions:
   contents: read
 
@@ -22,10 +18,6 @@ env:
   TF_INPUT: "false"
 
 jobs:
-  # Stacks à vérifier : celles dont le code change dans la PR (documentation exclue).
-  # Planifier une stack en aval dans la même PR n'apporterait rien : les outputs qu'elle
-  # lit n'existent qu'après l'apply de la stack modifiée. La configuration commune
-  # (.tflint.hcl, ce workflow) concerne toutes les stacks.
   changes:
     runs-on: ubuntu-24.04
     outputs:
@@ -54,7 +46,6 @@ jobs:
           echo "roots=$json" >> "$GITHUB_OUTPUT"
           echo "Stacks vérifiées : $json" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # Aucun accès Azure : tourne aussi sur les PR venant de forks.
   static:
     name: static (${{ matrix.root }})
     needs: changes
@@ -62,7 +53,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      security-events: write # upload SARIF vers Code Scanning
+      security-events: write
     strategy:
       fail-fast: false
       matrix:
@@ -94,7 +85,7 @@ jobs:
 
       - name: tflint
         env:
-          GITHUB_TOKEN: ${{ github.token }} # évite la limite d'API au téléchargement du plugin
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           tflint --init --config "$GITHUB_WORKSPACE/.tflint.hcl"
           tflint --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
@@ -108,8 +99,6 @@ jobs:
           output_format: cli,sarif
           output_file_path: console,checkov.sarif
 
-      # Code Scanning ignore les suppressions SARIF : sans ce filtre, chaque #checkov:skip
-      # justifié dans le code deviendrait une alerte.
       - name: retirer les exceptions justifiées du SARIF
         if: always() && hashFiles('checkov.sarif') != ''
         working-directory: ${{ github.workspace }}
@@ -122,22 +111,16 @@ jobs:
           sarif_file: checkov.filtered.sarif
           category: checkov-${{ matrix.root }}
 
-  # Jeton OIDC → identité plan (Reader). Les PR de forks n'obtiennent pas de jeton : job ignoré.
   plan:
     name: plan (${{ matrix.root }})
     needs: [changes, static]
     if: github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.roots != '[]'
     runs-on: ubuntu-24.04
-    # Stacks pas encore migrées vers le tenant Sylo : leur plan reste visible dans la PR
-    # mais ne bloque pas le verdict. À retirer de cette liste stack par stack à la migration.
-    # infra/platform lit le state distant de la landing zone, pas encore appliquée dans Sylo.
-    # infra/lz-sylo et infra/sylo lisent subscription_ids.lz_sylo, absent tant que la landing
-    # zone n'a pas été appliquée avec cette PR : à retirer de la liste après leur premier apply.
     continue-on-error: ${{ contains(fromJSON('["infra/ai","infra/aks","infra/lz-aks","infra/lz-web","infra/platform","infra/lz-sylo","infra/sylo"]'), matrix.root) }}
     permissions:
       contents: read
-      id-token: write # demande du JWT GitHub échangé contre un jeton Azure
-      pull-requests: write # commentaire du plan
+      id-token: write
+      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
@@ -145,22 +128,19 @@ jobs:
     defaults:
       run:
         working-directory: ${{ matrix.root }}
-    # Identifiants non secrets, mais stockés en secrets GitHub pour être masqués dans
-    # toutes les lignes de log, sortie du plan comprise (dépôt public).
     env:
       ARM_USE_OIDC: "true"
-      ARM_USE_AZUREAD: "true" # backend azurerm : auth Entra, pas de clé d'accès
+      ARM_USE_AZUREAD: "true"
       ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID_PLAN }}
       ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       TF_VAR_owner: ${{ github.repository_owner }}
       TF_VAR_operator_object_id: ${{ secrets.OPERATOR_OBJECT_ID }}
-      TF_VAR_manage_github: "false" # le GITHUB_TOKEN de la CI n'a pas les droits admin du dépôt
+      TF_VAR_manage_github: "false"
       TF_VAR_subscription_billing_scope: ${{ secrets.AZURE_BILLING_SCOPE }}
       TF_VAR_budget_alert_email: ${{ secrets.BUDGET_ALERT_EMAIL }}
-      TF_VAR_ai_gateway_client_id: ${{ secrets.AI_GATEWAY_CLIENT_ID }} # infra/aks seulement
-      TF_VAR_apim_publisher_email: ${{ secrets.BUDGET_ALERT_EMAIL }} # infra/aks seulement (APIM du lab)
-      # Liste HCL, ex. ["<id>", "<id>"] : vide, le plan détruirait les rôles AKS de l'identité plan.
+      TF_VAR_ai_gateway_client_id: ${{ secrets.AI_GATEWAY_CLIENT_ID }}
+      TF_VAR_apim_publisher_email: ${{ secrets.BUDGET_ALERT_EMAIL }}
       TF_VAR_platform_subscription_ids: ${{ secrets.PLATFORM_SUBSCRIPTION_IDS }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -172,7 +152,6 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
 
-      # Sans ces variables, azurerm retombe sur l'auth Azure CLI et l'erreur devient trompeuse.
       - name: variables requises
         run: |
           missing=0
@@ -187,32 +166,22 @@ jobs:
       - name: terraform init
         run: terraform init
 
-      # tfplan et plan.json contiennent toutes les valeurs en clair, secrets compris :
-      # ils restent sur le runner, jamais publiés en artefact.
       - name: terraform plan
         id: plan
         env:
           ROOT: ${{ matrix.root }}
         run: |
           set +e
-          # Les lignes de refresh ([id=...]) contiennent des IDs parfois encodés (base64)
-          # que le masquage des secrets ne reconnaît pas : elles ne sont pas publiées.
-          # Bootstrap : le budget global vit sur le profil de facturation, que l'identité plan
-          # ne peut pas lire (aucun rôle de facturation attribuable à une identité managée sur
-          # ce compte). Plan sans refresh : code comparé au state, la dérive se voit au plan de
-          # l'opérateur, qui applique cette stack.
           refresh=""
           [ "$ROOT" = "infra/bootstrap" ] && refresh="-refresh=false"
           terraform plan $refresh -lock-timeout=5m -detailed-exitcode -out=tfplan > plan.log 2>&1
           code=$?
           sed -E 's/ \[id=[^]]*\]//' plan.log
           set -e
-          # 0 = aucun changement, 2 = changements, 1 = erreur
           [ "$code" -eq 1 ] && exit 1
           terraform show -no-color tfplan > plan.txt
           terraform show -json tfplan > plan.json
           destroys=$(jq '[.resource_changes[]? | select(.change.actions | index("delete"))] | length' plan.json)
-          # Affectations de policy évaluées sans être appliquées : affichées pour la revue.
           jq -r '[.resource_changes[]?
                   | select(.type == "azapi_resource")
                   | select((.change.after.type // "") | startswith("Microsoft.Authorization/policyAssignments"))
@@ -221,13 +190,12 @@ jobs:
           echo "exitcode=$code" >> "$GITHUB_OUTPUT"
           echo "destroys=$destroys" >> "$GITHUB_OUTPUT"
 
-      # Le plan voit l'intérieur des modules et les valeurs calculées, que l'analyse statique ignore.
       - name: checkov (plan)
         uses: bridgecrewio/checkov-action@c3e106d5f8f4253a6de5110efb41a080f83db294 # v12.3135.0
         with:
           file: ${{ matrix.root }}/plan.json
           framework: terraform_plan
-          repo_root_for_plan_enrichment: ${{ matrix.root }} # applique les #checkov:skip du code
+          repo_root_for_plan_enrichment: ${{ matrix.root }}
           output_format: cli
 
       - name: commentaire du plan
@@ -242,11 +210,9 @@ jobs:
             const { ROOT, EXITCODE, DESTROYS } = process.env;
             const marker = `<!-- terraform-plan:${ROOT} -->`;
             const max = 60000;
-            // Le commentaire passe par l'API : le masquage des logs ne s'applique pas.
-            // Tous les GUID (tenant, subscription, principals) sont retirés avant publication.
             let plan = fs.readFileSync(`${ROOT}/plan.txt`, 'utf8')
               .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<redacted>');
-            const summary = (plan.match(/^Plan: .*$/m) || [''])[0]; // avant troncature : il est en fin de sortie
+            const summary = (plan.match(/^Plan: .*$/m) || [''])[0];
             if (plan.length > max) plan = plan.slice(0, max) + '\n… (truncated, see job logs)';
 
             const destroys = Number(DESTROYS);
@@ -282,9 +248,6 @@ jobs:
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
 
-  # Check unique à exiger dans la protection de main : son nom ne dépend pas des stacks
-  # touchées, contrairement aux jobs de la matrice. Échoue si une vérification a échoué ;
-  # une stack non modifiée (job sauté) n'est pas un échec.
   result:
     name: terraform-pr
     needs: [changes, static, plan]

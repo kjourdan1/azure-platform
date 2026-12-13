@@ -1,7 +1,5 @@
 data "azurerm_client_config" "current" {}
 
-# Resource group propre au cluster, isolé du réseau, du Key Vault et de l'ACR (couche lz-aks,
-# permanente). lab-down supprime le cluster chaque soir ; le resource group vide reste.
 resource "azurerm_resource_group" "cluster" {
   name     = "rg-${local.project}-aks-cluster-${local.suffix}"
   location = var.location
@@ -27,8 +25,6 @@ resource "azurerm_kubernetes_cluster" "main" {
   automatic_upgrade_channel = "patch"
   node_os_upgrade_channel   = "NodeImage"
 
-  # Identités sans secret : OIDC + Workload Identity pour les pods (External Secrets),
-  # Entra ID + Azure RBAC pour les humains, aucun compte local.
   oidc_issuer_enabled       = true
   workload_identity_enabled = true
   local_account_disabled    = true
@@ -38,22 +34,16 @@ resource "azurerm_kubernetes_cluster" "main" {
     tenant_id          = data.azurerm_client_config.current.tenant_id
   }
 
-  # KEDA en add-on géré par AKS : scaling sur des événements (longueur d'une file RabbitMQ)
-  # plutôt que sur le CPU, sans chart à maintenir.
   workload_autoscaler_profile {
     keda_enabled = true
   }
 
-  # Gouvernance dans le cluster : les policies AKS de la landing zone (privilèges,
-  # HTTPS) s'appliquent via l'add-on Azure Policy.
   azure_policy_enabled = true
 
   identity {
     type = "SystemAssigned"
   }
 
-  # Pools gérés explicitement en Terraform (pas de Node Auto Provisioning) : le pool GPU
-  # de la couche IA sera un pool dédié, créé et détruit à la demande.
   node_provisioning_profile {
     mode = "Manual"
   }
@@ -73,8 +63,6 @@ resource "azurerm_kubernetes_cluster" "main" {
     }
   }
 
-  # Azure CNI Overlay + Cilium : les pods ne consomment pas d'IP du VNet, politiques
-  # réseau eBPF sans composant supplémentaire.
   network_profile {
     network_plugin      = "azure"
     network_plugin_mode = "overlay"
@@ -90,7 +78,6 @@ resource "azurerm_kubernetes_cluster" "main" {
   tags = local.tags
 }
 
-# Pull des images sans secret : l'identité kubelet reçoit AcrPull sur le registre.
 resource "azurerm_role_assignment" "kubelet_acr_pull" {
   scope                = local.lz_aks.container_registry_id
   role_definition_name = "AcrPull"

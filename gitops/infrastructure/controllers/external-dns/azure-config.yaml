@@ -1,6 +1,3 @@
-# Configuration du provider Azure d'external-dns : où écrire, et avec quelle identité.
-# Aucun secret ici (identifiants injectés par Flux, authentification par Workload Identity),
-# mais le chart attend ce fichier dans un Secret.
 apiVersion: v1
 kind: Secret
 metadata:

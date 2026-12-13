@@ -16,9 +16,6 @@ locals {
 }
 
 locals {
-  # Valeurs propres à l'environnement, injectées dans gitops/ par post-build substitution
-  # (${VAR} dans les manifests) : aucun identifiant dans Git. Marquées sensibles pour ne
-  # jamais apparaître en clair dans le plan publié sur les PR (dépôt public).
   flux_substitutions = sensitive({
     AZURE_TENANT_ID        = data.azurerm_client_config.current.tenant_id
     AZURE_SUBSCRIPTION_ID  = local.lz_aks.subscription_id
@@ -34,12 +31,10 @@ locals {
     APIM_GATEWAY_URL       = azurerm_api_management.lab.gateway_url
   })
 
-  # Compte de service Kubernetes autorisé à utiliser chaque identité (namespace:nom).
   workload_identity_subjects = {
     external_secrets = "external-secrets:external-secrets"
     external_dns     = "external-dns:external-dns"
-    # ai-gateway : un compte de service, donc une identité, par microservice.
-    ai_chat = "ai-gateway:chat-api"
-    ai_cost = "ai-gateway:cost-api"
+    ai_chat          = "ai-gateway:chat-api"
+    ai_cost          = "ai-gateway:cost-api"
   }
 }

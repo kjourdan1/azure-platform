@@ -1,5 +1,3 @@
-# Page de démo : podinfo, l'application de démonstration du projet Flux. Son message
-# d'accueil vient du Secret lu dans Key Vault.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
@@ -25,8 +23,6 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: podinfo
-  # Le pod attend le Secret relu depuis Key Vault (quelques secondes à quelques minutes
-  # au premier lab-up) : on retente l'installation plutôt que de la laisser en échec.
   install:
     remediation:
       retries: 5
@@ -40,12 +36,9 @@ spec:
           secretKeyRef:
             name: demo-greeting
             key: message
-    # Exigé par la policy ALZ Deny-Priv-Esc-AKS (Gatekeeper), absent des valeurs par défaut.
     securityContext:
       allowPrivilegeEscalation: false
       runAsNonRoot: true
-      # L'image déclare son utilisateur par son nom (app) : sans UID numérique, Kubernetes
-      # refuse de démarrer un conteneur runAsNonRoot. 65532 = convention « nonroot ».
       runAsUser: 65532
       runAsGroup: 65532
       readOnlyRootFilesystem: true

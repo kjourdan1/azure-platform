@@ -14,4 +14,4 @@ Une Static Web App ne change pas de tenant : on recrée, on valide, puis on basc
    (TTL court posé la veille). Rollback : remettre l'ancien CNAME.
 6. Après une semaine sans incident : supprimer l'ancienne Static Web App et la stack `lz-web`.
 
-L'apex `killianjourdan.com` ne résout plus vers le site : décision séparée.
+L'apex `killianjourdan.com` ne résout plus vers le site : à traiter à part.

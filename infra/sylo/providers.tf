@@ -9,7 +9,6 @@ data "terraform_remote_state" "landing_zone" {
   }
 }
 
-# Socle réseau, Key Vault, ACR et identités de la landing zone Sylo.
 data "terraform_remote_state" "lz_sylo" {
   backend = "azurerm"
   config = {

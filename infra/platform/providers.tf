@@ -1,5 +1,3 @@
-# Subscription lue dans le state de la landing zone (subscription vending) : aucun ID
-# dans le code. Les resource providers ont été enregistrés à la vente.
 data "terraform_remote_state" "landing_zone" {
   backend = "azurerm"
   config = {

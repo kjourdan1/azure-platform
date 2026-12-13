@@ -25,7 +25,7 @@ Reprise brownfield sans recréation (`docs/runbooks/brownfield-lab.md`) :
 - **Tags par l'API Tags d'ARM** (`Microsoft.Resources/tags`) : la mise en conformité ne réécrit
   pas la ressource reprise.
 - **Apex `killianjourdan.com` non repris** : en échec avant la reprise (il ne résout plus vers le
-  site). À corriger côté DNS ou à supprimer, par une décision séparée.
+  site). À corriger côté DNS ou à supprimer.
 - **Région de la Static Web App inchangée** (West Europe) : un déplacement ne change pas de
   région ; le resource group, lui, est en France Central comme le reste.
 

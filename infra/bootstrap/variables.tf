@@ -78,8 +78,6 @@ variable "cost_center" {
   default     = "azure-platform"
 }
 
-# Scope MCA (invoice section) des subscriptions vendues, déjà utilisé par la landing zone :
-# le profil de facturation du budget global en est déduit.
 variable "subscription_billing_scope" {
   description = "Billing scope MCA (invoice section)."
   type        = string

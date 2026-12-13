@@ -1,7 +1,5 @@
 name: lab-up
 
-# Montée du cluster à la demande, avec la même approbation que tout apply (environnement
-# prd). lab-down le supprime chaque soir ; les couches permanentes ne bougent pas.
 on:
   workflow_dispatch:
 

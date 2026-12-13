@@ -1,5 +1,3 @@
-// Ressources que Terraform ne déclare pas gérer (tag managed-by absent ou différent),
-// hors ressources créées par Azure pour le compte d'un service (resource groups MC_, NetworkWatcher).
 resources
 | where tostring(tags["managed-by"]) != "terraform"
 | where resourceGroup !startswith "mc_" and resourceGroup !~ "networkwatcherrg"

@@ -1,20 +1,16 @@
 data "azurerm_client_config" "current" {}
 
-# --- PostgreSQL Flexible Server : Burstable B1ms, PostgreSQL 16, accès privé (ADR-010).
-# Authentification Entra pour l'API et les jobs (n8n et son rôle à mot de passe retirés, ADR-039
-# du dépôt sylo). Le mot de passe du compte administrateur n'est jamais utilisé par une charge.
-
 resource "random_password" "pg_admin" {
   length  = 40
   special = false
 }
 
 resource "azurerm_postgresql_flexible_server" "sylo" {
-  #checkov:skip=CKV_AZURE_136:Géo-réplication des sauvegardes : coût évité, sauvegardes locales 7 jours (ADR-010).
+  #checkov:skip=CKV_AZURE_136:Géo-réplication des sauvegardes : coût évité, sauvegardes locales 7 jours.
   #checkov:skip=CKV2_AZURE_57:Accès privé via sous-réseau délégué, pas de private endpoint.
   name                = local.names.postgres
   resource_group_name = local.lz.resource_group.name
-  location            = local.lz.network.pg_location # northeurope : B1ms refusé en France Central
+  location            = local.lz.network.pg_location
   version             = "16"
 
   sku_name   = "B_Standard_B1ms"
@@ -39,12 +35,10 @@ resource "azurerm_postgresql_flexible_server" "sylo" {
 
   lifecycle {
     prevent_destroy = true
-    # Zone de disponibilité choisie par Azure à la création (zone 1) : ne pas la remettre à vide.
-    ignore_changes = [zone]
+    ignore_changes  = [zone]
   }
 }
 
-# L'API et les jobs s'authentifient par jeton Entra : l'identité de l'API administre la base sylo.
 resource "azurerm_postgresql_flexible_server_active_directory_administrator" "api" {
   server_name         = azurerm_postgresql_flexible_server.sylo.name
   resource_group_name = local.lz.resource_group.name
@@ -65,15 +59,11 @@ resource "azurerm_postgresql_flexible_server_database" "sylo" {
   }
 }
 
-# --- Storage : Blob audio (cycle de vie 30 jours) et Queue agent-events. Clés partagées
-# désactivées : accès par managed identity uniquement. Pare-feu de la queue : ADR-025, à ajouter
-# avec l'IP du VPS une fois celle-ci confirmée.
-
 resource "azurerm_storage_account" "sylo" {
-  #checkov:skip=CKV_AZURE_59:Endpoint public conservé pour la queue lue depuis le VPS ; accès Entra uniquement, pare-feu à l'IP du VPS ensuite (ADR-025).
-  #checkov:skip=CKV2_AZURE_33:Pas de private endpoint au MVP : coût fixe évité.
+  #checkov:skip=CKV_AZURE_59:Endpoint public conservé pour la queue lue depuis un hôte externe ; accès Entra uniquement.
+  #checkov:skip=CKV2_AZURE_33:Pas de private endpoint : coût fixe évité.
   #checkov:skip=CKV_AZURE_206:LRS par coût ; données reconstructibles.
-  #checkov:skip=CKV2_AZURE_1:Clés gérées par Microsoft ; pas de CMK au MVP.
+  #checkov:skip=CKV2_AZURE_1:Clés gérées par Microsoft ; pas de CMK.
   #checkov:skip=CKV_AZURE_33:Journalisation de la queue : reportée.
   name                     = local.names.storage
   resource_group_name      = local.lz.resource_group.name
@@ -88,7 +78,6 @@ resource "azurerm_storage_account" "sylo" {
   min_tls_version                 = "TLS1_2"
   allow_nested_items_to_be_public = false
 
-  # Suppression récupérable 7 jours : couvre l'effacement accidentel sans versioning (coût évité).
   blob_properties {
     delete_retention_policy {
       days = 7
@@ -146,7 +135,6 @@ resource "azurerm_storage_management_policy" "audio" {
   }
 }
 
-# Droits de l'API sur le storage : données blob et queue, sans clé.
 resource "azurerm_role_assignment" "api_blob" {
   scope                = azurerm_storage_account.sylo.id
   role_definition_name = "Storage Blob Data Contributor"
@@ -160,10 +148,6 @@ resource "azurerm_role_assignment" "api_queue" {
   principal_id         = local.lz.workload_identities.api.principal_id
   principal_type       = "ServicePrincipal"
 }
-
-# --- Container Apps : environnement Consumption intégré au VNet, trois applications.
-# Les images sont construites et poussées dans l'ACR par la CI du dépôt sylo ; la révision
-# déployée est fixée ici par son tag (variables *_image_tag) : un déploiement = une PR.
 
 resource "azurerm_container_app_environment" "sylo" {
   name                       = local.names.environment
@@ -191,7 +175,6 @@ resource "azurerm_container_app" "app" {
   workload_profile_name        = "Consumption"
   tags                         = local.tags
 
-  # Les secrets Key Vault sont référencés par URI : on attend que le brief-recipient existe (email.tf).
   depends_on = [azurerm_key_vault_secret.brief_recipient]
 
   identity {
@@ -204,7 +187,6 @@ resource "azurerm_container_app" "app" {
     identity = local.lz.workload_identities[each.key].id
   }
 
-  # Secrets Key Vault : référence versionless, résolue par l'identité de l'application.
   dynamic "secret" {
     for_each = { for k, v in local.app_secrets[each.key] : k => v if local.images[each.key].tagged }
     content {
@@ -219,8 +201,6 @@ resource "azurerm_container_app" "app" {
     target_port      = local.images[each.key].port
     transport        = "auto"
 
-    # API : accès limité au VPS (Claude Code, MCP, routines) et à l'intérieur de l'environnement
-    # (cockpit). Les autres applications restent ouvertes, derrière l'authentification Entra.
     dynamic "ip_security_restriction" {
       for_each = each.key == "api" ? local.api_allowed_cidrs : {}
       content {
@@ -247,7 +227,6 @@ resource "azurerm_container_app" "app" {
       memory = each.value.memory
 
       dynamic "env" {
-        # Aucune variable tant que l'image de démarrage tourne.
         for_each = { for k, v in local.app_env[each.key] : k => v if local.images[each.key].tagged }
         content {
           name  = env.key
@@ -266,9 +245,6 @@ resource "azurerm_container_app" "app" {
   }
 }
 
-# --- Authentification intégrée Container Apps sur le cockpit : le cockpit n'a pas de connexion
-# utilisateur propre, la plateforme impose une connexion Entra (app sylo-web, affectation
-# obligatoire côté Entra) avant toute requête. Activée dès que l'ID de l'app est renseigné.
 resource "azapi_resource" "web_auth" {
   count = var.entra_web_client_id == "" ? 0 : 1
 
@@ -284,8 +260,7 @@ resource "azapi_resource" "web_auth" {
       globalValidation = {
         unauthenticatedClientAction = "RedirectToLoginPage"
         redirectToProvider          = "azureactivedirectory"
-        # Manifeste et icônes de la PWA : iOS les lit sans cookie de session. Aucune donnée dedans.
-        excludedPaths = ["/manifest.webmanifest", "/apple-icon.png", "/icons/*"]
+        excludedPaths               = ["/manifest.webmanifest", "/apple-icon.png", "/icons/*"]
       }
       identityProviders = {
         azureActiveDirectory = {
@@ -303,9 +278,6 @@ resource "azapi_resource" "web_auth" {
   }
 }
 
-# --- Migrations Alembic : job Container Apps à déclenchement manuel, même image et mêmes
-# variables que l'API (Settings valide la configuration prd), identité de l'API (admin Entra de
-# PostgreSQL). Terraform le lance après chaque changement d'image de l'API, une fois l'API déployée.
 resource "azurerm_container_app_job" "migrate" {
   count = local.images.api.tagged ? 1 : 0
 
@@ -352,7 +324,6 @@ resource "azurerm_container_app_job" "migrate" {
   }
 }
 
-# Relance des migrations à chaque nouveau tag d'image de l'API.
 resource "terraform_data" "migrate_trigger" {
   input = var.api_image_tag
 }

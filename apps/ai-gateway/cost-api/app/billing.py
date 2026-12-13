@@ -12,9 +12,8 @@ from .arm import ArmClient
 
 API = "2023-11-01"
 WINDOW_DAYS = 30
-MAX_GROUPS = 7  # au-delà, les groupes les plus petits sont regroupés dans « Autres groupes »
+MAX_GROUPS = 7
 NO_GROUP = "Sans groupe de ressources"
-
 
 async def subscriptions(arm: ArmClient) -> list[dict]:
     data = await arm.request("GET", "/subscriptions?api-version=2022-12-01")
@@ -24,13 +23,11 @@ async def subscriptions(arm: ArmClient) -> list[dict]:
         key=lambda s: s["name"],
     )
 
-
 def _rows(result: dict) -> list[dict]:
     """Lignes de la réponse Cost Management, indexées par nom de colonne."""
     props = result.get("properties", {})
     names = [c["name"] for c in props.get("columns", [])]
     return [dict(zip(names, row)) for row in props.get("rows", [])]
-
 
 async def _query(arm: ArmClient, subscription_id: str, start: date, end: date) -> list[dict]:
     body = {
@@ -49,11 +46,9 @@ async def _query(arm: ArmClient, subscription_id: str, start: date, end: date) -
     path = f"/subscriptions/{subscription_id}/providers/Microsoft.CostManagement/query?api-version={API}"
     return _rows(await arm.request("POST", path, json=body))
 
-
 def _day(value) -> str:
-    text = str(value)  # UsageDate : entier AAAAMMJJ
+    text = str(value)
     return f"{text[:4]}-{text[4:6]}-{text[6:8]}"
-
 
 async def billed(arm: ArmClient, today: date) -> dict:
     start = today - timedelta(days=WINDOW_DAYS - 1)
@@ -69,7 +64,7 @@ async def billed(arm: ArmClient, today: date) -> dict:
 
     for index, sub in enumerate(subs):
         if index:
-            await asyncio.sleep(1)  # étale les appels : quota Cost Management par locataire
+            await asyncio.sleep(1)
         for row in await _query(arm, sub["id"], start, today):
             day = _day(row["UsageDate"])
             cost = float(row.get("Cost", 0))
@@ -83,7 +78,6 @@ async def billed(arm: ArmClient, today: date) -> dict:
                 mtd_by_group[group] += cost
                 mtd_by_service[row.get("ServiceName") or "Autre"] += cost
 
-    # Séries du graphique : les groupes qui ont coûté sur la fenêtre, les plus gros d'abord.
     ranked = [g for g, v in sorted(window_by_group.items(), key=lambda kv: kv[1], reverse=True) if v > 0]
     shown = ranked[:MAX_GROUPS]
     folded = set(ranked[MAX_GROUPS:])

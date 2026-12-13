@@ -1,4 +1,3 @@
-# Front statique (nginx non root, port 8080). Aucune identité Azure, aucun jeton Kubernetes.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -55,7 +54,6 @@ spec:
             capabilities:
               drop: ["ALL"]
           volumeMounts:
-            # nginx écrit son pid et ses fichiers temporaires dans /tmp.
             - name: tmp
               mountPath: /tmp
       volumes:

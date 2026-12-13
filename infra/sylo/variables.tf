@@ -10,8 +10,6 @@ variable "placeholder_image" {
   default     = "mcr.microsoft.com/k8se/quickstart:latest"
 }
 
-# Tag des images construites par la CI du dépôt sylo et poussées dans l'ACR. Vide : image de
-# démarrage. Déployer une version = changer ce tag dans une PR.
 variable "api_image_tag" {
   description = "Tag de l'image sylo-api dans l'ACR (vide : image de démarrage)."
   type        = string
@@ -24,7 +22,6 @@ variable "web_image_tag" {
   default     = "1cad2002d7e5"
 }
 
-# Identifiants non secrets des applications Entra créées à la main (portail).
 variable "entra_api_client_id" {
   description = "Client ID de l'application Entra sylo-api (ENTRA_API_CLIENT_ID de l'API)."
   type        = string
@@ -34,7 +31,7 @@ variable "entra_api_client_id" {
 variable "entra_api_audience" {
   description = "URI d'application de sylo-api : audience des jetons et ressource demandée par le cockpit."
   type        = string
-  default     = "api://87a494c0-f9bc-4801-86d0-048805513bb0" # api://sylo-api refusé par Entra
+  default     = "api://87a494c0-f9bc-4801-86d0-048805513bb0"
 }
 
 variable "entra_web_client_id" {
@@ -57,7 +54,7 @@ variable "small_model" {
 }
 
 variable "transcribe_model" {
-  description = "Modèle de transcription des mémos vocaux (ADR-032 de Sylo) : nom, version épinglée et capacité."
+  description = "Modèle de transcription des mémos vocaux : nom, version épinglée et capacité."
   type = object({
     name     = string
     version  = string
@@ -77,7 +74,7 @@ variable "sylo_mailbox_enabled" {
 }
 
 variable "calendar_write_enabled" {
-  description = "Écrit les échéances Sylo dans le calendrier de la boîte Sylo (story 4.7). Prérequis : sylo_mailbox_enabled et le rôle Application Calendars.ReadWrite (scripts/sylo/grant-sylo-api-mailbox.ps1)."
+  description = "Écrit les échéances Sylo dans le calendrier de la boîte Sylo. Prérequis : sylo_mailbox_enabled et le rôle Application Calendars.ReadWrite (scripts/sylo/grant-sylo-api-mailbox.ps1)."
   type        = bool
   default     = true
 }

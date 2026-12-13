@@ -1,7 +1,4 @@
 #!/bin/bash
-# Flux remplace par une chaîne vide toute variable ${VAR} absente de la post-build
-# substitution, sans erreur. Ce contrôle échoue si gitops/ utilise une variable que
-# infra/aks ne fournit pas (clés de local.flux_substitutions).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

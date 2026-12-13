@@ -1,5 +1,3 @@
-# Ressources permanentes partagées par le cluster : le cluster lui-même vivra dans son
-# propre resource group, créé et détruit à la demande (lab-up / lab-down).
 resource "azurerm_resource_group" "shared" {
   name     = "rg-${local.project}-aks-shared-${local.suffix}"
   location = var.location
@@ -14,11 +12,6 @@ resource "azurerm_virtual_network" "spoke" {
   tags                = local.tags
 }
 
-# Seul le trafic web entrant est ouvert depuis Internet, vers l'ingress du cluster.
-# Destination « * » : le load balancer d'AKS utilise le Floating IP, le paquet arrive au nœud
-# avec l'IP publique du Service comme destination, pas l'IP du nœud. Cette IP change à chaque
-# lab-up ; le NSG qu'AKS gère sur les cartes réseau des nœuds, lui, la connaît et filtre au
-# plus juste. Une destination limitée au subnet bloquait tout (challenge Let's Encrypt compris).
 resource "azurerm_network_security_group" "aks_nodes" {
   #checkov:skip=CKV_AZURE_160:Port 80 requis par l'ingress : redirection HTTPS et challenge ACME HTTP-01 de cert-manager
   name                = "nsg-${local.project}-aks-nodes-${local.suffix}"
@@ -39,8 +32,6 @@ resource "azurerm_network_security_group" "aks_nodes" {
   }
 }
 
-# La policy ALZ Deny-Subnet-Without-Nsg refuse un subnet créé sans NSG : l'association
-# est passée à la création (attribut write-only), pas dans une ressource séparée.
 resource "azurerm_subnet" "aks_nodes" {
   name                                 = "snet-${local.project}-aks-nodes-${local.suffix}"
   resource_group_name                  = azurerm_resource_group.shared.name

@@ -1,5 +1,3 @@
-// Rattachement de chaque subscription dans la hiérarchie de management groups
-// (chemin du parent direct jusqu'à la racine).
 resourcecontainers
 | where type == "microsoft.resources/subscriptions"
 | extend state = tostring(properties.state),

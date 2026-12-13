@@ -8,7 +8,6 @@ import httpx
 log = logging.getLogger(__name__)
 TTL_SECONDS = 3600
 
-
 class ModelPricing:
     def __init__(self, http: httpx.AsyncClient, cost_api_url: str):
         self._http = http
@@ -26,10 +25,8 @@ class ModelPricing:
             self._prices = {"currency": body["currency"], **body["per_million"]}
             self._fetched_at = time.monotonic()
         except (httpx.HTTPError, KeyError, ValueError) as error:
-            # Le chat reste utilisable sans cost-api : seul le coût manque.
             log.warning("model prices unavailable: %s", error)
         return self._prices
-
 
 def exchange_cost(usage: dict, prices: dict | None) -> float | None:
     """Les tokens servis depuis le cache sont facturés au tarif « cached input »."""
