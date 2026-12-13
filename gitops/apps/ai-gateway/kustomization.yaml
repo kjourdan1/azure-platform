@@ -8,9 +8,6 @@ resources:
   - routes.yaml
   - access.yaml
   - network-policies.yaml
-# Images publiées par build-images depuis main (commit 42296ee95f3c), épinglées par digest :
-# un tag peut être réécrit dans le registre, un digest non. Mise à jour : une PR qui change
-# ces trois valeurs, avec le résumé du run build-images comme preuve.
 images:
   - name: acrazpllabprdfrc001.azurecr.io/ai-gateway/web
     digest: sha256:89b3aec39d9b600ea332285db065c516216250d976a0c3a29505d81fbde8b3cd

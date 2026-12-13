@@ -1,4 +1,3 @@
-# Même compte de state que le bootstrap, une clé par couche.
 terraform {
   backend "azurerm" {
     resource_group_name  = "rg-azpl-tfstate-prd-frc-001"

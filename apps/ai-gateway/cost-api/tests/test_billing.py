@@ -7,10 +7,8 @@ from tests.fakes import FakeArm
 COLUMNS = [{"name": "Cost"}, {"name": "UsageDate"}, {"name": "ServiceName"}, {"name": "ResourceGroupName"},
            {"name": "Currency"}]
 
-
 def _cost(rows):
     return {"properties": {"columns": COLUMNS, "rows": rows}}
-
 
 def test_billed_aggregates_resource_groups_days_and_services():
     responses = {
@@ -30,9 +28,7 @@ def test_billed_aggregates_resource_groups_days_and_services():
 
     result = asyncio.run(billing.billed(arm, date(2026, 11, 3)))
 
-    # Groupes classés par coût sur la fenêtre ; la casse des noms est normalisée.
     assert [g["name"] for g in result["groups"]] == ["rg-aks", "Sans groupe de ressources", "rg-shared"]
-    # Mois en cours seulement : les coûts d'octobre restent dans la série quotidienne.
     assert result["month_to_date"] == 0.35
     assert result["groups"][0]["month_to_date"] == 0.2
     assert result["groups"][1]["month_to_date"] == 0
@@ -42,9 +38,7 @@ def test_billed_aggregates_resource_groups_days_and_services():
     oct28 = next(d for d in result["daily"] if d["date"] == "2026-10-28")
     assert oct28["by_group"] == {"rg-aks": 1.4, "Sans groupe de ressources": 0, "rg-shared": 0}
     assert result["data_through"] == "2026-11-02"
-    # La subscription désactivée n'est jamais interrogée.
     assert not any("/ccc/" in path for _, path, _ in arm.calls)
-
 
 def test_billed_query_is_daily_by_service_and_resource_group():
     arm = FakeArm({

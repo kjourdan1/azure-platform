@@ -1,16 +1,11 @@
 locals {
   github_oidc_issuer   = "https://token.actions.githubusercontent.com"
   github_oidc_audience = ["api://AzureADTokenExchange"]
-  # GitHub inclut les IDs immuables du propriétaire et du dépôt dans le sub :
-  # un dépôt recréé sous le même nom après un renommage n'obtient pas le même sujet.
-  github_subject_base = "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repository}@${var.github_repository_id}"
+  github_subject_base  = "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repository}@${var.github_repository_id}"
 
-  # Une identité = un sujet exact. Aucun joker : seul un job dans ce contexte précis
-  # obtient un jeton Azure pour cette identité.
   ci_identities = {
     plan = {
-      subject = "${local.github_subject_base}:pull_request"
-      # Lecture seule sur Azure : plan exécute le code de la PR.
+      subject    = "${local.github_subject_base}:pull_request"
       root_roles = ["Reader"]
     }
     apply = {
@@ -23,7 +18,6 @@ locals {
     }
   }
 
-  # Produit cartésien identité × rôle racine, indexé pour for_each.
   root_role_assignments = merge([
     for identity, cfg in local.ci_identities : {
       for role in cfg.root_roles : "${identity}-${role}" => {
@@ -34,7 +28,6 @@ locals {
   ]...)
 }
 
-# Tenant Root Group : son nom est l'ID du tenant.
 data "azurerm_management_group" "root" {
   name = data.azurerm_subscription.current.tenant_id
 }
@@ -75,14 +68,6 @@ resource "azurerm_role_assignment" "ci_root" {
   principal_type       = "ServicePrincipal"
 }
 
-# apply n'a pas de rôle déclaré sur les subscriptions qu'elle déploie : elle en est Owner
-# parce qu'elle les a créées par alias (landing-zone). Un Contributor ajouté ici serait
-# redondant ; il n'a d'ailleurs jamais été appliqué (reprise brownfield, revue des droits).
-
-# Rafraîchir un cluster AKS appelle listClusterUserCredential, que Reader n'inclut pas :
-# sans ce rôle, le plan de infra/aks échoue dès que le cluster tourne. Il ne donne qu'un
-# kubeconfig sans secret (comptes locaux désactivés, accès à l'API par Entra + Azure RBAC),
-# donc aucun accès aux objets du cluster.
 resource "azurerm_role_assignment" "plan_aks_user" {
   for_each = toset(var.platform_subscription_ids)
 
@@ -92,7 +77,6 @@ resource "azurerm_role_assignment" "plan_aks_user" {
   principal_type       = "ServicePrincipal"
 }
 
-# plan pose un lease (verrou) sur le blob du state : c'est une écriture data plane.
 resource "azurerm_role_assignment" "ci_state" {
   for_each = local.ci_identities
 

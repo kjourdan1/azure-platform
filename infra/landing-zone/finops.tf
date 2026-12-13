@@ -1,11 +1,6 @@
 locals {
   alz_root_id = module.alz.management_group_resource_ids["alz"]
 
-  # Tailles de VM autorisées dans toute la hiérarchie, nœuds AKS compris (la policy couvre
-  # aussi les scale sets). Aucune taille GPU : la couche IA ajoutera une exemption ciblée
-  # sur son resource group, avec quota et budget dédiés. Les Dasv7 (AMD) sont là pour AKS :
-  # la subscription n'a aucun quota de vCPU pour les familles Bsv2 / Dsv5 / Dasv5 en France
-  # Central, et AKS n'y propose plus les B-series v1.
   allowed_vm_skus = [
     "Standard_B1s", "Standard_B1ms", "Standard_B2s", "Standard_B2ms", "Standard_B4ms",
     "Standard_B2s_v2", "Standard_B2ls_v2", "Standard_B4s_v2", "Standard_B4ls_v2",
@@ -14,8 +9,6 @@ locals {
     "Standard_D2as_v7", "Standard_D4as_v7",
   ]
 
-  # Ressources à coût fixe élevé, facturées à l'heure même sans trafic. Elles restent
-  # au stade du plan : un apply échoue, c'est voulu.
   denied_resource_types = [
     "Microsoft.Network/azureFirewalls",
     "Microsoft.Network/bastionHosts",
@@ -30,11 +23,8 @@ locals {
     "Microsoft.Network/dnsResolvers",
   ]
 
-  # Tags de répartition des coûts : imposés sur les resource groups, hérités par les
-  # ressources. Un deny sur les ressources bloquerait celles qu'AKS crée lui-même.
   cost_tags = ["owner", "cost-center"]
 
-  # Définitions intégrées Azure Policy et rôle (IDs stables, documentés par Microsoft).
   builtin = {
     allowed_vm_skus      = "/providers/Microsoft.Authorization/policyDefinitions/cccc23c7-8427-4f53-ad12-b6a63eb452b3"
     not_allowed_types    = "/providers/Microsoft.Authorization/policyDefinitions/6c112d4e-5bc7-47ae-a041-ea2d9dccd749"
@@ -100,8 +90,6 @@ resource "azapi_resource" "require_rg_tag" {
   }
 }
 
-# Modify : complète le tag manquant à la création à partir du resource group. L'identité
-# ne sert qu'aux tâches de remédiation de l'existant : Tag Contributor suffit.
 resource "azapi_resource" "inherit_tag" {
   for_each = toset(local.cost_tags)
 
@@ -142,8 +130,6 @@ resource "azapi_resource" "inherit_tag_role" {
   }
 }
 
-# Alerte d'anomalie de coût, gratuite : un écart inhabituel est signalé dès le lendemain,
-# là où un budget n'alerte qu'au franchissement d'un seuil.
 resource "azapi_resource" "anomaly_alert" {
   for_each = local.subscription_ids
 
@@ -154,9 +140,8 @@ resource "azapi_resource" "anomaly_alert" {
   body = {
     kind = "InsightAlert"
     properties = {
-      displayName = "Cost anomaly ${local.subscriptions[each.key].alias_name}"
-      status      = "Enabled"
-      # Champ exigé par l'API en plus de notification.to (erreur 400 sinon).
+      displayName       = "Cost anomaly ${local.subscriptions[each.key].alias_name}"
+      status            = "Enabled"
       notificationEmail = var.budget_alert_email
       viewId            = "/subscriptions/${each.value}/providers/Microsoft.CostManagement/views/ms:DailyAnomalyByResourceGroup"
       notification = {

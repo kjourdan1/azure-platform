@@ -1,5 +1,3 @@
-// Resource groups sans les tags de répartition des coûts exigés par la landing zone
-// (owner, cost-center) : ce que les policies Deny bloqueront après rattachement.
 resourcecontainers
 | where type == "microsoft.resources/subscriptions/resourcegroups"
 | extend owner = tostring(tags["owner"]), costCenter = tostring(tags["cost-center"])

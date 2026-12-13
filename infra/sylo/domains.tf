@@ -1,13 +1,3 @@
-# --- Domaines personnalisés du cockpit (app) et de l'API (api), certificats gérés par Azure.
-# La zone DNS de sylo.sh reste chez le registrar (elle porte aussi le courrier) : les
-# enregistrements sont à créer à la main, en deux temps.
-#   1. enable_custom_domains = false : appliquer, lire la sortie custom_domain_dns_records,
-#      créer les enregistrements chez le registrar.
-#   2. enable_custom_domains = true : appliquer, Azure vérifie le DNS, lie les domaines et émet
-#      les certificats (validation CNAME).
-# Après la bascule, ajouter https://<app_hostname>/.auth/login/aad/callback aux URI de
-# redirection de l'application Entra sylo-web.
-
 variable "app_hostname" {
   description = "Nom de domaine du cockpit."
   type        = string
@@ -40,7 +30,6 @@ resource "azurerm_container_app_custom_domain" "domain" {
   container_app_id = azurerm_container_app.app[each.key].id
 
   lifecycle {
-    # Le certificat géré est lié par Azure, de façon asynchrone : ne pas recréer le domaine.
     ignore_changes = [certificate_binding_type, container_app_environment_certificate_id]
   }
 }
@@ -57,8 +46,6 @@ resource "azurerm_container_app_environment_managed_certificate" "domain" {
   depends_on = [azurerm_container_app_custom_domain.domain]
 }
 
-# Liaison du certificat géré au domaine : azurerm ne la fait pas (le domaine reste « Aucune
-# liaison »), on la pose sur l'ingress de l'application, une fois le certificat émis.
 resource "azapi_update_resource" "domain_binding" {
   for_each = var.enable_custom_domains ? local.custom_domains : {}
 
@@ -102,10 +89,8 @@ output "custom_domain_dns_records" {
   )
 }
 
-# --- Restriction d'accès à l'API : le VPS, le sous-réseau de l'environnement (appels internes du
-# cockpit) et l'IP sortante de l'environnement. L'authentification Entra reste exigée.
 variable "vps_ip_cidr" {
-  description = "IP publique du VPS autorisée à appeler l'API (MCP)."
+  description = "IP publique de l'hôte d'automatisation autorisée à appeler l'API (MCP)."
   type        = string
   default     = "137.74.170.209/32"
 }
@@ -117,7 +102,7 @@ variable "aca_subnet_cidr" {
 }
 
 variable "anthropic_egress_cidrs" {
-  description = "Plages IPv4 sortantes d'Anthropic (connecteur Sylo de l'app Claude). Source : https://platform.claude.com/docs/en/api/ip-addresses"
+  description = "Plages IPv4 sortantes d'Anthropic (connecteur MCP). Source : https://platform.claude.com/docs/en/api/ip-addresses"
   type        = map(string)
   default = {
     anthropic-1 = "160.79.104.0/21"
@@ -126,7 +111,6 @@ variable "anthropic_egress_cidrs" {
 }
 
 locals {
-  # Le cockpit appelle l'API par l'adresse interne (IP du sous-réseau).
   api_allowed_cidrs = merge(
     {
       vps = var.vps_ip_cidr

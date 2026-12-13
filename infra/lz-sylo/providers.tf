@@ -9,7 +9,6 @@ data "terraform_remote_state" "landing_zone" {
   }
 }
 
-# Subscription azpl-lz-sylo (management group online), retrouvée par la landing zone.
 provider "azurerm" {
   features {}
   storage_use_azuread = true

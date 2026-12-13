@@ -1,9 +1,5 @@
 name: ai-smoke
 
-# Preuve de bout en bout de la couche IA : un jeton GitHub OIDC est échangé contre un jeton
-# Entra, qui appelle le modèle déployé dans Foundry. Aucune clé d'API n'existe (clés locales
-# désactivées). L'identité ne peut qu'appeler le modèle ; la capacité du déploiement plafonne
-# la consommation.
 on:
   workflow_dispatch:
 
@@ -11,14 +7,13 @@ permissions:
   contents: read
 
 env:
-  # Nom de ressource, pas un secret (comme celui du Key Vault dans la documentation).
   FOUNDRY_ENDPOINT: https://aif-azpl-sylo-prd-frc-001.openai.azure.com
   DEPLOYMENT: gpt-5.4-mini
 
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    environment: lab # sujet ...:environment:lab attendu par l'identité ai-smoke
+    environment: lab
     permissions:
       id-token: write
     steps:

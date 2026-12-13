@@ -1,8 +1,5 @@
 name: build-images
 
-# Images d'ai-gateway : tests, construction et scan sur chaque PR ; publication dans ACR
-# depuis main seulement (identité build : AcrPush, fédérée à refs/heads/main). Une PR ne
-# peut donc jamais publier une image.
 on:
   pull_request:
     paths:
@@ -52,7 +49,7 @@ jobs:
         service: [web, cost-api, chat-api]
     permissions:
       contents: read
-      id-token: write # utilisé seulement sur main, par azure/login
+      id-token: write
     env:
       SERVICE: ${{ matrix.service }}
     steps:
@@ -60,15 +57,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # Tag = commit : l'image déployée se relie à son code, et Flux ne voit changer que ce
-      # que la PR de déploiement change.
       - name: construction
         run: |
           image="$REGISTRY/ai-gateway/$SERVICE:${GITHUB_SHA::12}"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
           docker build --pull --tag "$image" "apps/ai-gateway/$SERVICE"
 
-      # Vulnérabilités HIGH/CRITICAL corrigeables : la publication est bloquée.
       - name: scan Trivy
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
@@ -81,8 +75,6 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
 
-      # Échange du jeton Entra contre un jeton du registre : pas de `az acr login`, qui lit
-      # le registre par ARM et demanderait un rôle de lecture en plus d'AcrPush.
       - name: publication
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |

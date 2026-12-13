@@ -1,7 +1,5 @@
 name: gitops-pr
 
-# Validation de ce que Flux appliquera, sans accès au cluster ni à Azure : un manifest
-# invalide ou une variable de substitution inconnue échoue ici plutôt qu'au lab-up.
 on:
   pull_request:
     branches: [main]
@@ -36,11 +34,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # Flux remplace silencieusement une variable inconnue par une chaîne vide.
       - name: variables de substitution
         run: ./scripts/check-substitutions.sh
 
-      # Binaires épinglés et vérifiés par empreinte, comme les actions par SHA.
       - name: kustomize, kubeconform et helm
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
@@ -56,9 +52,6 @@ jobs:
           tar -xzf helm.tgz -C bin --strip-components=1 linux-amd64/helm
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      # Par niveau Flux : build, substitution par des valeurs d'exemple, kubeconform avec
-      # les schémas des CRD ; puis rendu de chaque HelmRelease et règle Gatekeeper
-      # (allowPrivilegeEscalation: false) sur chaque conteneur. Détail : le script.
       - name: validation des manifests et des charts
         run: |
           python3 -c "import yaml" 2>/dev/null || sudo apt-get install -y -qq python3-yaml

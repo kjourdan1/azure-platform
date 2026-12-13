@@ -1,15 +1,9 @@
-# Flux en extension AKS gérée par Microsoft plutôt que `flux bootstrap` : le bootstrap
-# exige un jeton GitHub en écriture stocké quelque part ; ici le dépôt public est lu sans
-# credential et Flux arrive avec le cluster, dans le même apply de lab-up.
 resource "azurerm_kubernetes_cluster_extension" "flux" {
   name           = "flux"
   cluster_id     = azurerm_kubernetes_cluster.main.id
   extension_type = "microsoft.flux"
 }
 
-# Trois niveaux réconciliés dans l'ordre : les contrôleurs installent leurs CRD, les
-# configurations les utilisent (ClusterIssuer, ClusterSecretStore…), puis les applications.
-# `wait` attend que chaque niveau soit sain avant de débloquer le suivant.
 resource "azurerm_kubernetes_flux_configuration" "platform" {
   name       = "platform"
   cluster_id = azurerm_kubernetes_cluster.main.id
@@ -57,8 +51,6 @@ resource "azurerm_kubernetes_flux_configuration" "platform" {
     }
   }
 
-  # Flux attend aussi APIM (30 à 45 min, créé en parallèle du cluster) : la console n'est
-  # déployée qu'une fois sa route vers Foundry prête.
   depends_on = [
     azurerm_kubernetes_cluster_extension.flux,
     azurerm_api_management_api_policy.foundry,

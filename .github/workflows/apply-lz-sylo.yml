@@ -1,14 +1,11 @@
 name: apply-lz-sylo
 
-# Une stack, un pipeline : seul un changement dans infra/lz-sylo déclenche cet apply, avec sa
-# propre approbation (environnement prd). Le job partagé porte les garde-fous communs.
-# Changement du seul workflow : pas d'apply automatique, lancement manuel si besoin.
 on:
   push:
     branches: [main]
     paths:
       - "infra/lz-sylo/**"
-      - "!infra/lz-sylo/**/*.md" # la documentation seule ne déclenche pas d'apply
+      - "!infra/lz-sylo/**/*.md"
   workflow_dispatch:
 
 permissions:

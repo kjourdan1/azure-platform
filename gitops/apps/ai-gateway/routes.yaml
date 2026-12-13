@@ -1,5 +1,3 @@
-# Routage par chemin vers les trois services. Deux routes : le chat a sa propre limite de
-# débit et un délai long (réponses en streaming).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

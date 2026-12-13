@@ -1,16 +1,10 @@
-// azpl console : coûts (cost-api) et assistant (chat-api). Aucune bibliothèque, aucun innerHTML
-// alimenté par des données : tout le contenu passe par textContent.
-
 const LIVE_EVERY_MS = 30_000;
 const BILLED_EVERY_MS = 300_000;
-// Tant que le coût facturé n'a jamais été chargé (pod tout juste démarré, Cost Management qui
-// limite le débit), on redemande souvent au lieu d'attendre 5 minutes.
 const BILLED_RETRY_MS = 30_000;
 const $ = (id) => document.getElementById(id);
 
 const eur = (value, small = false) => {
   if (value === null || value === undefined) return "–";
-  // Petits montants (0,0068 €/h) en 4 décimales ; zéro et montants usuels en 2.
   const digits = value !== 0 && (small || Math.abs(value) < 0.1) ? 4 : 2;
   return new Intl.NumberFormat("fr-FR", {
     style: "currency", currency: "EUR", minimumFractionDigits: digits, maximumFractionDigits: digits,
@@ -38,18 +32,15 @@ function setFigure(id, text) {
   if (node.textContent !== text) {
     node.textContent = text;
     node.classList.remove("flash");
-    void node.offsetWidth; // relance l'animation
+    void node.offsetWidth;
     node.classList.add("flash");
   }
 }
-
-// ---------- Session et rafraîchissement ----------
 
 let sessionExpired = false;
 const freshness = { live: null, stale: false };
 
 async function getJson(url) {
-  // La Gateway (OIDC Entra) redirige vers la connexion quand la session expire.
   const response = await fetch(url, { redirect: "manual", headers: { Accept: "application/json" } });
   if (response.type === "opaqueredirect" || response.status === 401) {
     sessionExpired = true;
@@ -72,8 +63,6 @@ function renderFreshness() {
   label.textContent = freshness.stale ? `Données en cache, il y a ${ago}` : `Actualisé il y a ${ago}`;
   label.dataset.stale = String(freshness.stale);
 }
-
-// ---------- Coût en direct ----------
 
 async function loadLive() {
   try {
@@ -106,8 +95,6 @@ async function loadLive() {
   }
   renderFreshness();
 }
-
-// ---------- Coût facturé ----------
 
 let billed = null;
 
@@ -150,8 +137,6 @@ function fillShareTable(id, rows, firstCell) {
         el("span", { style: { width: `${max ? (row.month_to_date / max) * 100 : 0}%` } }))),
     )));
 }
-
-// ---------- Graphique : barres empilées par groupe de ressources, SVG à la main ----------
 
 const SVG = "http://www.w3.org/2000/svg";
 const svg = (tag, attrs = {}) => {
@@ -211,7 +196,6 @@ function drawChart() {
     group.addEventListener("blur", hideTooltip);
     root.append(group);
 
-    // Une date toutes les 5 barres (10 sur mobile) ; la dernière seulement si elle a la place.
     const every = width < 560 ? 10 : 5;
     if (i % every === 0 || (i === days.length - 1 && i % every >= every / 2)) {
       const label = svg("text", { class: "axis", x: margin.left + i * step + step / 2, y: height - 4, "text-anchor": "middle" });
@@ -244,8 +228,6 @@ function moveTooltip(event) {
 function hideTooltip() { $("tooltip").hidden = true; }
 
 new ResizeObserver(() => drawChart()).observe($("chart"));
-
-// ---------- Assistant ----------
 
 const history = [];
 const session = { input: 0, output: 0, cost: 0 };
@@ -348,7 +330,7 @@ async function send(prompt) {
   } catch (error) {
     turn.classList.add("error");
     textNode.textContent = answer ? `${answer}\n\n${error.message}` : error.message;
-    history.pop(); // la question sans réponse ne part pas dans l'historique suivant
+    history.pop();
   } finally {
     cursor.remove();
   }
@@ -375,8 +357,6 @@ $("reset").addEventListener("click", () => {
   history.length = 0;
   $("transcript").replaceChildren(el("li", { class: "empty" }, "Conversation effacée."));
 });
-
-// ---------- Démarrage ----------
 
 getJson("/api/chat/stats").then((stats) => { $("model-name").textContent = stats.deployment; }).catch(() => {});
 loadLive();

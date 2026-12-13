@@ -1,6 +1,3 @@
-# Implémentation Gateway API (remplaçant d'Ingress) : le contrôleur crée un déploiement
-# Envoy et un Service LoadBalancer par Gateway. Le chart installe aussi les CRD Gateway API,
-# dont cert-manager a besoin au démarrage.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:

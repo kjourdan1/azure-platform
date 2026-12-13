@@ -1,5 +1,3 @@
-# Preuve visible de la post-build substitution : après lab-up, dnsZone doit valoir la zone
-# du lab, pas `${DNS_ZONE}` ni une chaîne vide.
 apiVersion: v1
 kind: ConfigMap
 metadata:

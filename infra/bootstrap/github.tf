@@ -3,15 +3,13 @@ data "github_user" "approver" {
   username = var.github_owner
 }
 
-# L'environnement protégé : seul un job qui le déclare obtient un jeton
-# dont le sub correspond à l'identité apply. L'approbation est le vrai verrou.
 resource "github_repository_environment" "prd" {
   count = var.manage_github ? 1 : 0
 
   repository          = var.github_repository
   environment         = var.github_environment
   can_admins_bypass   = false
-  prevent_self_review = false # unique mainteneur : je dois pouvoir approuver mes runs
+  prevent_self_review = false
 
   reviewers {
     users = [data.github_user.approver[0].id]
@@ -31,8 +29,6 @@ resource "github_repository_environment_deployment_policy" "prd_main" {
   branch_pattern = "main"
 }
 
-# Identifiants non secrets mais stockés en secrets Actions : GitHub les masque dans
-# toutes les lignes de log d'un dépôt public.
 resource "github_actions_secret" "repo" {
   for_each = var.manage_github ? {
     AZURE_TENANT_ID       = data.azurerm_subscription.current.tenant_id
@@ -46,7 +42,6 @@ resource "github_actions_secret" "repo" {
   value       = each.value
 }
 
-# Le client ID d'apply n'est exposé qu'aux jobs de l'environnement prd.
 resource "github_actions_environment_secret" "apply_client_id" {
   count = var.manage_github ? 1 : 0
 

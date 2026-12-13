@@ -1,5 +1,3 @@
-# Certificats Let's Encrypt. Le support Gateway API n'est vérifié qu'au démarrage : la
-# release attend Envoy Gateway, qui installe les CRD Gateway API.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:

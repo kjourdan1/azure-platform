@@ -12,7 +12,6 @@ ENDPOINT = "https://aif-test.openai.azure.com"
 COMPLETIONS = f"{ENDPOINT}/openai/v1/chat/completions"
 PRICES = f"http://cost-api/api/cost/model-prices"
 
-
 class FakeCredential:
     async def get_token(self, scope):
         assert scope == "https://cognitiveservices.azure.com/.default"
@@ -21,10 +20,8 @@ class FakeCredential:
     async def close(self):
         pass
 
-
 def _sse(*chunks) -> str:
     return "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
-
 
 STREAM = _sse(
     {"choices": [{"delta": {"role": "assistant"}}]},
@@ -33,7 +30,6 @@ STREAM = _sse(
     {"choices": [], "model": "gpt-5.4-mini", "usage": {
         "prompt_tokens": 1000, "completion_tokens": 200, "prompt_tokens_details": {"cached_tokens": 400}}},
 )
-
 
 @pytest.fixture
 def client(monkeypatch):
@@ -47,14 +43,12 @@ def client(monkeypatch):
             "currency": "EUR", "per_million": {"input": 0.74, "output": 4.44, "cached_input": 0.074}}))
         yield test_client, mock
 
-
 def _events(text: str) -> list[tuple[str, dict]]:
     out = []
     for block in text.strip().split("\n\n"):
         lines = dict(line.split(": ", 1) for line in block.splitlines())
         out.append((lines["event"], json.loads(lines["data"])))
     return out
-
 
 def test_stream_relays_text_and_exact_usage(client):
     test_client, mock = client
@@ -77,15 +71,12 @@ def test_stream_relays_text_and_exact_usage(client):
     stats = test_client.get("/api/chat/stats").json()
     assert (stats["requests"], stats["input_tokens"], stats["output_tokens"]) == (1, 1000, 200)
 
-
 def test_upstream_error_is_reported_in_stream(client):
     test_client, mock = client
     mock.post(COMPLETIONS).mock(return_value=httpx.Response(429, json={"error": {"message": "quota"}}))
     events = _events(test_client.post("/api/chat", json={"messages": [{"role": "user", "content": "x"}]}).text)
     assert events[-1] == ("error", {"message": "Foundry a répondu 429", "detail": "quota"})
-    # Le créneau est rendu même en cas d'erreur.
     assert not main.app.state.slots.locked()
-
 
 def test_chat_works_without_cost_api(client):
     test_client, mock = client
@@ -94,7 +85,6 @@ def test_chat_works_without_cost_api(client):
     events = _events(test_client.post("/api/chat", json={"messages": [{"role": "user", "content": "x"}]}).text)
     usage = dict(events)["usage"]
     assert usage["cost"] is None and usage["output"] == 200
-
 
 @pytest.mark.parametrize("payload", [
     {"messages": []},
@@ -106,7 +96,6 @@ def test_invalid_requests_are_rejected(client, payload):
     test_client, _ = client
     assert test_client.post("/api/chat", json=payload).status_code == 422
 
-
 def test_history_is_truncated(client):
     test_client, mock = client
     upstream = mock.post(COMPLETIONS).mock(return_value=httpx.Response(200, text=STREAM))
@@ -115,7 +104,6 @@ def test_history_is_truncated(client):
     sent = json.loads(upstream.calls[0].request.content)["messages"]
     assert len(sent) == 1 + main.MAX_HISTORY
     assert sent[-1]["content"] == "m30"
-
 
 def test_exchange_cost_without_prices():
     assert exchange_cost({"input": 10, "output": 10}, None) is None

@@ -20,7 +20,6 @@ data "terraform_remote_state" "platform" {
   }
 }
 
-# Identités des applications du cluster, autorisées ici sur le compte Foundry.
 data "terraform_remote_state" "lz_aks" {
   backend = "azurerm"
   config = {
@@ -32,9 +31,6 @@ data "terraform_remote_state" "lz_aks" {
   }
 }
 
-# Même subscription que le cluster : la couche IA sert d'abord ses applications. Une
-# subscription IA dédiée (vending) est la cible, écartée pour l'instant : elle repartirait
-# sans quota de modèles.
 provider "azurerm" {
   features {}
   subscription_id = data.terraform_remote_state.landing_zone.outputs.subscription_ids.lz_aks

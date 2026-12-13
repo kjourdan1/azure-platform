@@ -1,7 +1,3 @@
-# API Management du lab, en passerelle IA devant Foundry : tier Developer (0,06 €/h, sans
-# SLA), le moins cher qui a les policies IA (llm-token-limit n'existe pas en Consumption).
-# Créé au lab-up (30 à 45 min, en parallèle du cluster), supprimé et purgé au lab-down :
-# rien n'est facturé hors lab. Passerelle managée seule, pas de passerelle auto-hébergée.
 resource "azurerm_api_management" "lab" {
   #checkov:skip=CKV_AZURE_107:Pas d'injection VNet (coût réseau hors budget de lab)
   #checkov:skip=CKV_AZURE_174:Accès public nécessaire : chat-api l'appelle en HTTPS avec un jeton Entra vérifié
@@ -15,9 +11,6 @@ resource "azurerm_api_management" "lab" {
   tags = local.tags
 }
 
-# Foundry derrière APIM. Le jeton Entra de l'appelant (chat-api, identité ai-chat) est
-# vérifié puis transmis tel quel : Foundry voit toujours l'identité de l'appelant, APIM
-# n'a aucun droit sur le compte, et aucune clé n'existe nulle part.
 resource "azurerm_api_management_api" "foundry" {
   name                  = "foundry"
   resource_group_name   = azurerm_api_management.lab.resource_group_name
@@ -27,7 +20,7 @@ resource "azurerm_api_management_api" "foundry" {
   path                  = "foundry"
   protocols             = ["https"]
   service_url           = var.foundry_endpoint
-  subscription_required = false # identification par le jeton Entra, pas par une clé APIM
+  subscription_required = false
 }
 
 resource "azurerm_api_management_api_operation" "chat_completions" {
@@ -40,9 +33,6 @@ resource "azurerm_api_management_api_operation" "chat_completions" {
   url_template        = "/openai/v1/chat/completions"
 }
 
-# 1. Seul chat-api passe (jeton Entra pour Foundry, émis à l'identité ai-chat) : 401 sinon.
-# 2. Plafond de tokens par minute et par application appelante (claim appid du jeton
-#    validé) : 429 au-delà, avant d'atteindre Foundry.
 resource "azurerm_api_management_api_policy" "foundry" {
   api_name            = azurerm_api_management_api.foundry.name
   api_management_name = azurerm_api_management.lab.name

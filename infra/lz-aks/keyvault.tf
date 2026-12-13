@@ -1,9 +1,5 @@
 data "azurerm_client_config" "current" {}
 
-# Coffre du chemin des secrets : Key Vault → Workload Identity → External Secrets → pod.
-# Conforme aux deny de la landing zone (Enforce-GR-KeyVault) : RBAC obligatoire, soft
-# delete et purge protection. Ressource permanente : la purge protection réserverait le
-# nom pendant la rétention si on la détruisait chaque soir.
 resource "azurerm_key_vault" "aks" {
   #checkov:skip=CKV_AZURE_189:Endpoint public tant que les runners sont hébergés ; accès Entra RBAC uniquement
   #checkov:skip=CKV_AZURE_109:Même raison : pare-feu à réactiver avec un runner self-hosted à IP fixe

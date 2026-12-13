@@ -1,6 +1,3 @@
-# Registre des images du cluster. SKU Basic (~5 €/mois, permanent) : les fonctions
-# Premium remontées par checkov (géo-réplication, private endpoint, CMK, quarantaine,
-# rétention) ne justifient pas un SKU à ~45 €/mois pour un lab.
 resource "azurerm_container_registry" "aks" {
   #checkov:skip=CKV_AZURE_139:Accès public requis par les runners hébergés (push CI) ; auth Entra uniquement
   #checkov:skip=CKV_AZURE_165:Géo-réplication : Premium uniquement

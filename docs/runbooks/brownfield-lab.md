@@ -4,7 +4,7 @@ Runbook d'une reprise réelle, exécutée sur cette plateforme. Il sert de modè
 mission client : faire évoluer une landing zone « Start Small » vers Enterprise Scale en y
 intégrant l'existant, sans recréer ni interrompre ce qui tourne.
 
-## Situation de départ (inventaire du 2026-10-30)
+## Situation de départ
 
 | Constat | Détail |
 |---|---|
@@ -147,18 +147,18 @@ lui, le plan proposait de détruire les rôles AKS de l'identité `plan`.
 
 ## Journal d'exécution
 
-| Étape | Date | Résultat |
-|---|---|---|
-| 0. Inventaire | 2026-10-30 | `LAB` sous Tenant Root Group ; 1 resource group sans tags (`rg-portfolio`), 1 ressource hors code (`portfolio-kj`, West Europe) |
-| 1. `azpl-lz-web` créée | 2026-10-30 | Plan `1 to add` ; subscription active sous `online` |
-| 2. Gouvernance | 2026-10-30 | Plan `19 to add, 0 to destroy`, alias oublié sans destruction ; un plantage passager du provider `alz` en CI, non reproduit en local, relancé une fois |
-| 3. RG d'accueil | 2026-10-30 | Plan `1 to add` ; `Microsoft.Web` enregistré |
-| 4. Déplacement à blanc | 2026-10-30 | `validateMoveResources` : `{}`, aucun obstacle |
-| 5. Déplacement | 2026-10-30 | Nom d'hôte, SKU, région, `www` (`Ready`, HTTP 200) identiques avant et après ; apex `Failed` avant comme après (préexistant) |
-| 6. Import | 2026-10-30 | Plan `2 to import, 1 to add, 0 to change, 0 to destroy`. Imports réussis ; la pose des tags échoue (`Resource already exists` : `tags/default` existe toujours). Corrigé par `azapi_update_resource` ; plan suivant `1 to add, 0 to change`, imports sans écart |
-| 7. Revue des droits | 2026-10-31 | Owner de `apply` retiré des 12 management groups. Première tentative sans effet (option inexistante sur `delete`) et masquée par `az role assignment list --all`, qui ne voyait pas ces attributions ; refait par l'API REST. Reste à la racine : Management Group Contributor, Resource Policy Contributor, User Access Administrator |
-| 8. Bootstrap | 2026-10-31 | Plan `5 to add`. Rattachement, renommage, budget et alerte appliqués ; échec sur Defender `Discovery` (plan de base, `Standard` imposé). Diagnostic refait par compteur : la facture venait de Defender CSPM, déjà désactivé. Correctif `defender_cspm`, plan `1 to add`, puis « No changes ». Le plan des PR a révélé `platform_subscription_ids` absent en CI (2 destructions proposées) et le budget illisible par `plan` : variable ajoutée, plan sans refresh pour le bootstrap |
-| 9. Clôture | 2026-10-31 | `azpl-management` sous `management`, `apply` sans Owner hérité ; `rg-portfolio` vide supprimé ; inventaire de fin : zéro resource group sans tags, zéro ressource hors code |
+| Étape | Résultat |
+|---|---|
+| 0. Inventaire | `LAB` sous Tenant Root Group ; 1 resource group sans tags (`rg-portfolio`), 1 ressource hors code (`portfolio-kj`, West Europe) |
+| 1. `azpl-lz-web` créée | Plan `1 to add` ; subscription active sous `online` |
+| 2. Gouvernance | Plan `19 to add, 0 to destroy`, alias oublié sans destruction ; un plantage passager du provider `alz` en CI, non reproduit en local, relancé une fois |
+| 3. RG d'accueil | Plan `1 to add` ; `Microsoft.Web` enregistré |
+| 4. Déplacement à blanc | `validateMoveResources` : `{}`, aucun obstacle |
+| 5. Déplacement | Nom d'hôte, SKU, région, `www` (`Ready`, HTTP 200) identiques avant et après ; apex `Failed` avant comme après (préexistant) |
+| 6. Import | Plan `2 to import, 1 to add, 0 to change, 0 to destroy`. Imports réussis ; la pose des tags échoue (`Resource already exists` : `tags/default` existe toujours). Corrigé par `azapi_update_resource` ; plan suivant `1 to add, 0 to change`, imports sans écart |
+| 7. Revue des droits | Owner de `apply` retiré des 12 management groups. Première tentative sans effet (option inexistante sur `delete`) et masquée par `az role assignment list --all`, qui ne voyait pas ces attributions ; refait par l'API REST. Reste à la racine : Management Group Contributor, Resource Policy Contributor, User Access Administrator |
+| 8. Bootstrap | Plan `5 to add`. Rattachement, renommage, budget et alerte appliqués ; échec sur Defender `Discovery` (plan de base, `Standard` imposé). Diagnostic refait par compteur : la facture venait de Defender CSPM, déjà désactivé. Correctif `defender_cspm`, plan `1 to add`, puis « No changes ». Le plan des PR a révélé `platform_subscription_ids` absent en CI (2 destructions proposées) et le budget illisible par `plan` : variable ajoutée, plan sans refresh pour le bootstrap |
+| 9. Clôture | `azpl-management` sous `management`, `apply` sans Owner hérité ; `rg-portfolio` vide supprimé ; inventaire de fin : zéro resource group sans tags, zéro ressource hors code |
 
 ## Leçons à reporter en mission
 

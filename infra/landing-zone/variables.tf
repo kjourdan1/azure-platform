@@ -10,8 +10,6 @@ variable "security_contact_email" {
   default     = "security@azure-platform.invalid"
 }
 
-# Destinataire des alertes de budget : un secret, pas un rôle, car l'Owner d'une
-# subscription créée par alias est l'identité apply, qui n'a pas de boîte mail.
 variable "budget_alert_email" {
   description = "E-mail de notification des alertes de budget."
   type        = string
@@ -27,7 +25,7 @@ variable "budget_amount" {
 variable "budget_start_date" {
   description = "Début des budgets : premier jour d'un mois, format RFC 3339."
   type        = string
-  default     = "2026-11-01T00:00:00Z" # Azure refuse une date de début antérieure au mois courant
+  default     = "2026-11-01T00:00:00Z"
 }
 
 variable "budget_end_date" {

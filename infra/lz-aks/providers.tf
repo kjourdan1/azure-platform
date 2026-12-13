@@ -20,8 +20,6 @@ data "terraform_remote_state" "platform" {
   }
 }
 
-# Multi-subscription explicite : le spoke dans azpl-lz-aks, le côté hub du peering dans
-# azpl-platform. IDs lus dans le state de la landing zone.
 provider "azurerm" {
   features {}
   subscription_id = data.terraform_remote_state.landing_zone.outputs.subscription_ids.lz_aks

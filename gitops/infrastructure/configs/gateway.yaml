@@ -1,5 +1,3 @@
-# Point d'entrée unique du cluster : un Service LoadBalancer (une IP publique), un listener
-# HTTPS par nom exposé. L'annotation cert-manager crée un certificat par listener HTTPS.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -28,7 +26,6 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
-    # Un listener par application exposée : le nom d'hôte fixe le certificat émis.
     - name: https-hello
       protocol: HTTPS
       port: 443
@@ -52,8 +49,6 @@ spec:
         namespaces:
           from: All
 ---
-# Tout le HTTP part en HTTPS. Le challenge ACME (/.well-known/acme-challenge/...) reste
-# servi en HTTP : la route que crée cert-manager est plus spécifique et passe en priorité.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

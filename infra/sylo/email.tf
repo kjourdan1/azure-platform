@@ -1,13 +1,7 @@
-# --- Brief du matin (ADR-034 du dépôt sylo) : la routine du VPS envoie chaque jour à 8 h un seul mail à Killian.
-# Azure Communication Services, domaine géré par Azure (expéditeur DoNotReply@<id>.azurecomm.net) : aucun
-# enregistrement DNS à poser chez le registrar. Le VPS s'authentifie avec l'application sylo-vps-routines, sans clé.
-# Le destinataire est l'adresse des alertes de budget (secret GitHub BUDGET_ALERT_EMAIL), recopiée dans le
-# Key Vault : elle n'apparaît jamais dans ce dépôt public.
-
 variable "budget_alert_email" {
   type        = string
   sensitive   = true
-  description = "Adresse de Killian (alertes de budget), destinataire unique du brief du matin."
+  description = "Destinataire des alertes de budget et du brief du matin."
 }
 
 resource "azurerm_email_communication_service" "sylo" {
@@ -24,9 +18,6 @@ resource "azurerm_email_communication_service_domain" "azure_managed" {
   tags              = local.tags
 }
 
-# Ressource ACS en azapi : le provider azurerm lit les clés d'accès (listKeys) à chaque plan, ce que
-# l'identité de plan des PR (lecture seule) n'a pas le droit de faire. azapi ne lit que la ressource.
-# Aucune clé n'est utilisée (Entra). Le domaine est lié dans le corps (linkedDomains).
 resource "azapi_resource" "communication" {
   type      = "Microsoft.Communication/communicationServices@2023-04-01"
   name      = "acs-azpl-sylo-prd-001"
@@ -66,8 +57,6 @@ removed {
   }
 }
 
-# Routines du VPS (ADR-039, story 6.9) : l'application Entra sylo-vps-routines (scripts/sylo/create-vps-routines-app.ps1,
-# aucune couche Terraform ne gère les applications Entra) envoie le brief par ACS. Vide : rien n'est créé.
 variable "vps_routines_principal_id" {
   type        = string
   default     = "e9c8c5bb-53dd-413a-804f-46d4262810b8"
@@ -98,11 +87,6 @@ resource "azurerm_key_vault_secret" "brief_recipient" {
   }
 }
 
-# --- Expéditeur donotreply@sylo.sh (demande de Killian, 02/12). La zone DNS reste chez le registrar
-# (comme domains.tf), d'où trois temps pilotés par mail_domain_stage :
-#   1. "created" : crée le domaine ; lire la sortie mail_dns_records et poser les enregistrements chez le registrar.
-#   2. "verify"  : demande à Azure de vérifier le domaine, SPF et DKIM.
-#   3. "linked"  : lie le domaine vérifié et passe le brief sur « Sylo » <donotreply@sylo.sh>.
 variable "mail_domain_stage" {
   type        = string
   default     = "linked"
@@ -141,7 +125,6 @@ output "mail_dns_records" {
   value       = azurerm_email_communication_service_domain.sylo_sh.verification_records
 }
 
-# Azure crée lui-même DoNotReply sur un domaine vérifié : on le reprend pour lui donner le nom « Sylo ».
 import {
   for_each = var.mail_domain_stage == "linked" ? toset(["0"]) : toset([])
   to       = azurerm_email_communication_service_domain_sender_username.donotreply[0]

@@ -22,8 +22,6 @@ data "terraform_remote_state" "lz_aks" {
 
 provider "azurerm" {
   features {
-    # Un APIM supprimé reste 48 h en suppression réversible et bloque son nom. lab-down
-    # le purge lui-même ; ceci couvre un terraform destroy.
     api_management {
       purge_soft_delete_on_destroy = true
     }

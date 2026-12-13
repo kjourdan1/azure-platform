@@ -1,5 +1,3 @@
-# Enregistrements DNS de la sous-zone lab, tirés des hostnames des HTTPRoute : l'IP de la
-# Gateway change à chaque lab-up, le DNS suit sans intervention.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
@@ -34,12 +32,10 @@ spec:
       - gateway-httproute
     domainFilters:
       - ${DNS_ZONE}
-    # sync : supprime aussi les enregistrements dont la route a disparu. Le registre TXT
-    # limite ce droit aux enregistrements créés par ce cluster.
     policy: sync
     txtOwnerId: aks-azpl
     serviceAccount:
-      name: external-dns # sujet du credential fédéré : external-dns:external-dns
+      name: external-dns
       annotations:
         azure.workload.identity/client-id: ${EXTERNAL_DNS_CLIENT_ID}
     podLabels:

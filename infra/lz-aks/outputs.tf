@@ -13,7 +13,6 @@ output "container_registry_id" {
   value       = azurerm_container_registry.aks.id
 }
 
-# À copier dans le secret AZURE_CLIENT_ID_LAB de l'environnement GitHub lab.
 output "lab_client_id" {
   description = "Client ID de l'identité lab-down."
   value       = azurerm_user_assigned_identity.lab.client_id
@@ -40,7 +39,6 @@ output "dns_zone" {
   }
 }
 
-# À reporter une fois chez OVH : enregistrements NS de l'hôte « demo ».
 output "dns_zone_name_servers" {
   description = "Serveurs de noms de la sous-zone, à déléguer depuis OVH."
   value       = azurerm_dns_zone.lab.name_servers
@@ -63,7 +61,6 @@ output "container_registry_login_server" {
   value       = azurerm_container_registry.aks.login_server
 }
 
-# À copier dans le secret AZURE_CLIENT_ID_BUILD du dépôt.
 output "build_client_id" {
   description = "Client ID de l'identité du workflow build-images."
   value       = azurerm_user_assigned_identity.build.client_id
