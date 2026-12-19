@@ -26,7 +26,7 @@ if (-not (Get-ManagementScope -Identity $ScopeName -ErrorAction SilentlyContinue
   New-ManagementScope -Name $ScopeName -RecipientRestrictionFilter $filter | Out-Null
 }
 
-foreach ($role in "Application Mail.ReadWrite", "Application Calendars.Read", "Application Calendars.ReadWrite") {
+foreach ($role in "Application Mail.ReadWrite", "Application Mail.Send", "Application Calendars.Read", "Application Calendars.ReadWrite") {
   $name = "sylo-api - $role"
   if (-not (Get-ManagementRoleAssignment -Identity $name -ErrorAction SilentlyContinue)) {
     New-ManagementRoleAssignment -Name $name -Role $role -App $sp.AppId -CustomResourceScope $ScopeName | Out-Null
