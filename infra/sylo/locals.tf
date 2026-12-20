@@ -30,7 +30,7 @@ locals {
     }
     web = {
       name         = "ca-sylo-web"
-      min_replicas = 0
+      min_replicas = 1
       max_replicas = 2
       cpu          = 0.25
       memory       = "0.5Gi"
