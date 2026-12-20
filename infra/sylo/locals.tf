@@ -77,8 +77,9 @@ locals {
 
   app_secrets = {
     api = merge({
-      QONTO_API_LOGIN  = "qonto-api-login"
-      QONTO_API_SECRET = "qonto-api-secret"
+      QONTO_API_LOGIN           = "qonto-api-login"
+      QONTO_API_SECRET          = "qonto-api-secret"
+      WEBPUSH_VAPID_PRIVATE_KEY = "webpush-vapid-private-key"
     }, var.sylo_mailbox_enabled ? { SYLO_MAILBOX = "sylo-mailbox" } : {})
     web = {}
   }

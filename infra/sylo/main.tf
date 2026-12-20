@@ -175,7 +175,7 @@ resource "azurerm_container_app" "app" {
   workload_profile_name        = "Consumption"
   tags                         = local.tags
 
-  depends_on = [azurerm_key_vault_secret.brief_recipient]
+  depends_on = [azurerm_key_vault_secret.brief_recipient, azurerm_key_vault_secret.webpush_vapid]
 
   identity {
     type         = "UserAssigned"
@@ -260,7 +260,7 @@ resource "azapi_resource" "web_auth" {
       globalValidation = {
         unauthenticatedClientAction = "RedirectToLoginPage"
         redirectToProvider          = "azureactivedirectory"
-        excludedPaths               = ["/manifest.webmanifest", "/apple-icon.png", "/icons/*"]
+        excludedPaths               = ["/manifest.webmanifest", "/apple-icon.png", "/icons/*", "/sw.js"]
       }
       identityProviders = {
         azureActiveDirectory = {
