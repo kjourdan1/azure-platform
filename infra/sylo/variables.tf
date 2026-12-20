@@ -13,13 +13,13 @@ variable "placeholder_image" {
 variable "api_image_tag" {
   description = "Tag de l'image sylo-api dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "3926f382a518"
+  default     = "e2445fb7e7b1"
 }
 
 variable "web_image_tag" {
   description = "Tag de l'image sylo-cockpit dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "3926f382a518"
+  default     = "e2445fb7e7b1"
 }
 
 variable "entra_api_client_id" {
