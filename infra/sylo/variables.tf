@@ -19,7 +19,7 @@ variable "api_image_tag" {
 variable "web_image_tag" {
   description = "Tag de l'image sylo-cockpit dans l'ACR (vide : image de démarrage)."
   type        = string
-  default     = "3cda41cb1a3f"
+  default     = "fad77470cb5b"
 }
 
 variable "entra_api_client_id" {
